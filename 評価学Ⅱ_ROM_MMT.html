@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>評価学 ROM・MMT練習ツール</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-width: 400px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        /* ROM / MMT 切り替え */
+        .mode-switch {
+            display: flex;
+            margin-bottom: 20px;
+            border: 2px solid #007bff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .mode-btn {
+            flex: 1;
+            margin: 0;
+            padding: 10px 0;
+            font-size: 1rem;
+            border-radius: 0;
+            background-color: white;
+            color: #007bff;
+            width: auto;
+        }
+        .mode-btn:hover {
+            background-color: #e1f0ff;
+        }
+        .mode-btn.active {
+            background-color: #007bff;
+            color: white;
+        }
+        #result {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #007bff;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            background-color: #f0f7ff;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            padding: 0 8px;
+            word-break: break-all;
+        }
+        #result:hover {
+            background-color: #e1f0ff;
+        }
+        #result:active {
+            transform: scale(0.98);
+        }
+        .hint-text {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: -15px;
+            margin-bottom: 15px;
+        }
+        .options {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #555;
+        }
+        .options input {
+            cursor: pointer;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #memoBox {
+            display: none;
+            text-align: left;
+            background-color: #f8f9fa;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #333;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .memo-title {
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 4px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="title">関節可動域（ROM）</h1>
+
+    <div class="mode-switch">
+        <button class="mode-btn active" id="btnRom" onclick="setMode('rom')">ROM</button>
+        <button class="mode-btn" id="btnMmt" onclick="setMode('mmt')">MMT</button>
+    </div>
+
+    <div id="result" onclick="toggleMemo()">？</div>
+    <div class="hint-text" id="hintText">（タップすると詳細を表示）</div>
+
+    <div class="options">
+        <label>
+            <input type="checkbox" id="noDuplicateCheck"> 重複なしで抽選する
+        </label>
+    </div>
+
+    <button onclick="drawLottery()">くじを引く！</button>
+
+    <div id="memoBox">
+        <div class="memo-title" id="memoName">項目名</div>
+        <div id="memoBody"></div>
+    </div>
+</div>
+
+<script>
+    // ===== ROMのデータ =====
+    const romData = {
+        "肩甲帯の屈曲": { rom: "", base: "", move: "" },
+        "肩甲帯の伸展": { rom: "", base: "", move: "" },
+        "肩甲帯の挙上": { rom: "", base: "", move: "" },
+        "肩甲帯の下制": { rom: "", base: "", move: "" },
+        "肩の屈曲": { rom: "180°", base: "肩峰を通る床への垂直線", move: "上腕骨" },
+        "肩の伸展": { rom: "50°", base: "肩峰を通る床への垂直線", move: "上腕骨" },
+        "肩の外転": { rom: "180°", base: "体幹への垂直線（または肩峰を通る床への垂直線）", move: "上腕骨" },
+        "肩の内転": { rom: "75°", base: "体幹への垂直線（または肩峰を通る床への垂直線）", move: "上腕骨" },
+        "肩の外旋": { rom: "60°", base: "肘を90°屈曲した前腕への垂直線", move: "尺骨" },
+        "肩の内旋": { rom: "80°", base: "肘を90°屈曲した前腕への垂直線", move: "尺骨" },
+        "肩の水平屈曲": { rom: "135°", base: "肩峰を通る矢状面への垂直線", move: "上腕骨" },
+        "肩の水平伸展": { rom: "30°", base: "肩峰を通る矢状面への垂直線", move: "上腕骨" },
+        "肘の屈曲": { rom: "145°", base: "上腕骨", move: "橈骨" },
+        "肘の伸展": { rom: "5°", base: "上腕骨", move: "橈骨" },
+        "前腕の回内": { rom: "90°", base: "上腕骨軸（または橈骨茎状突起と尺骨茎状突起を結ぶ線への垂直線）", move: "手掌面" },
+        "前腕の回外": { rom: "90°", base: "上腕骨軸（または橈骨茎状突起と尺骨茎状突起を結ぶ線への垂直線）", move: "手掌面" },
+        "手関節の掌屈": { rom: "", base: "", move: "" },
+        "手関節の背屈": { rom: "", base: "", move: "" },
+        "手関節の橈屈": { rom: "", base: "", move: "" },
+        "手関節の尺屈": { rom: "", base: "", move: "" },
+        "股の屈曲": { rom: "125°", base: "骨盤を通る床への垂直線（または大転子を通る体幹の縦軸）", move: "大腿骨" },
+        "股の伸展": { rom: "15°", base: "骨盤を通る床への垂直線（または大転子を通る体幹の縦軸）", move: "大腿骨" },
+        "股の外転": { rom: "45°", base: "両側の前上腸骨棘を結ぶ線への垂直線", move: "大腿骨中央線" },
+        "股の内転": { rom: "20°", base: "両側の前上腸骨棘を結ぶ線への垂直線", move: "大腿骨中央線" },
+        "股の外旋": { rom: "45°", base: "膝関節を90°屈曲した下腿軸への垂直線", move: "下腿軸" },
+        "股の内旋": { rom: "45°", base: "膝関節を90°屈曲した下腿軸への垂直線", move: "下腿軸" },
+        "膝の屈曲": { rom: "130°", base: "大腿骨", move: "腓骨（または下腿軸）" },
+        "膝の伸展": { rom: "0°", base: "大腿骨", move: "腓骨（または下腿軸）" },
+        "足関節の背屈": { rom: "20°", base: "腓骨への垂直線", move: "第5中足骨" },
+        "足関節の底屈": { rom: "45°", base: "腓骨への垂直線", move: "第5中足骨" },
+        "足関節の外転": { rom: "10°", base: "第2中足骨長軸への垂直線（足底面）", move: "第2中足骨長軸" },
+        "足関節の内転": { rom: "20°", base: "第2中足骨長軸への垂直線（足底面）", move: "第2中足骨長軸" },
+        "足関節の内がえし": { rom: "30°", base: "足底への垂直線（または下腿軸への垂直線）", move: "足底面" },
+        "足関節の外がえし": { rom: "20°", base: "足底への垂直線（または下腿軸への垂直線）", move: "足底面" }
+    };
+
+    // ===== MMTのデータ（お題＋メモ。ここに自分で書き足す） =====
+    // 書き方: "お題": { memo: "ここにメモ" },
+    const mmtData = {
+        "体幹伸展": { memo: "ここにメモを書く" },
+        "骨盤挙上": { memo: "ここにメモを書く" },
+        "体幹屈曲": { memo: "ここにメモを書く" },
+        "体幹回旋": { memo: "ここにメモを書く" },
+        "肩甲骨外転と上方回旋": { memo: "ここにメモを書く" },
+        "肩甲骨挙上": { memo: "ここにメモを書く" },
+        "肩甲骨内転": { memo: "ここにメモを書く" },
+        "肩甲骨下制と内転": { memo: "ここにメモを書く" },
+        "肩甲骨内転と下方回旋": { memo: "ここにメモを書く" },
+        "広背筋": { memo: "ここにメモを書く" },
+        "肩屈曲": { memo: "ここにメモを書く" },
+        "肩伸展": { memo: "ここにメモを書く" },
+        "肩外転": { memo: "ここにメモを書く" },
+        "肩水平外転": { memo: "ここにメモを書く" },
+        "肩水平内転": { memo: "ここにメモを書く" },
+        "肩外旋": { memo: "ここにメモを書く" },
+        "肩内旋": { memo: "ここにメモを書く" },
+        "肘屈曲": { memo: "ここにメモを書く" },
+        "肘伸展": { memo: "ここにメモを書く" },
+        "前腕回外": { memo: "ここにメモを書く" },
+        "前腕回内": { memo: "ここにメモを書く" },
+        "手関節屈曲": { memo: "ここにメモを書く" },
+        "手関節伸展": { memo: "ここにメモを書く" },
+        "股関節屈曲": { memo: "ここにメモを書く" },
+        "股関節屈曲、外転、外旋と膝屈曲": { memo: "ここにメモを書く" },
+        "股関節伸展": { memo: "ここにメモを書く" },
+        "股関節外転": { memo: "ここにメモを書く" },
+        "屈曲位からの股関節外転": { memo: "ここにメモを書く" },
+        "股関節内転": { memo: "ここにメモを書く" },
+        "股関節外旋": { memo: "ここにメモを書く" },
+        "股関節内旋": { memo: "ここにメモを書く" },
+        "膝屈曲": { memo: "ここにメモを書く" },
+        "膝伸展": { memo: "ここにメモを書く" },
+        "足関節底屈": { memo: "ここにメモを書く" },
+        "足関節の背屈と足の内がえし": { memo: "ここにメモを書く" },
+        "足の内がえし": { memo: "ここにメモを書く" },
+        "足の底屈を伴う足の外がえし": { memo: "ここにメモを書く" }
+        // ここに追加（最後以外は「,」を忘れずに）
+    };
+
+    // ===== モードごとの設定 =====
+    // fields: [表示ラベル, データのキー]。表示項目を変えたいときはここを編集
+    const modes = {
+        rom: {
+            title: "関節可動域（ROM）",
+            data: romData,
+            fields: [["関節可動域", "rom"], ["基本軸", "base"], ["移動軸", "move"]]
+        },
+        mmt: {
+            title: "徒手筋力検査（MMT）",
+            data: mmtData,
+            fields: [["メモ", "memo"]]
+        }
+    };
+
+    let currentMode = "rom";
+    let remainingItems = Object.keys(modes[currentMode].data);
+    let currentItem = "";
+
+    function resetDisplay() {
+        currentItem = "";
+        remainingItems = Object.keys(modes[currentMode].data);
+        document.getElementById("result").textContent = "？";
+        document.getElementById("memoBox").style.display = "none";
+    }
+
+    function setMode(mode) {
+        if (mode === currentMode) return;
+        currentMode = mode;
+        document.getElementById("title").textContent = modes[mode].title;
+        document.getElementById("btnRom").classList.toggle("active", mode === "rom");
+        document.getElementById("btnMmt").classList.toggle("active", mode === "mmt");
+        resetDisplay();
+    }
+
+    // 1回押すごとに1つだけお題を引く
+    function drawLottery() {
+        document.getElementById("memoBox").style.display = "none";
+
+        const items = Object.keys(modes[currentMode].data);
+        if (items.length === 0) {
+            currentItem = "";
+            document.getElementById("result").textContent = "項目がありません";
+            return;
+        }
+
+        const isNoDuplicate = document.getElementById("noDuplicateCheck").checked;
+
+        if (!isNoDuplicate) {
+            currentItem = items[Math.floor(Math.random() * items.length)];
+            document.getElementById("result").textContent = currentItem;
+            remainingItems = [...items];
+            return;
+        }
+
+        if (remainingItems.length === 0) {
+            alert("すべてのお題を引ききりました！リセットして最初から始めます。");
+            remainingItems = [...items];
+        }
+
+        const randomIndex = Math.floor(Math.random() * remainingItems.length);
+        currentItem = remainingItems[randomIndex];
+        remainingItems.splice(randomIndex, 1);
+
+        document.getElementById("result").textContent = `${currentItem} (残り${remainingItems.length})`;
+    }
+
+    // 結果ボックスをタップで詳細の表示/非表示
+    function toggleMemo() {
+        if (!currentItem) return;
+
+        const memoBox = document.getElementById("memoBox");
+        if (memoBox.style.display === "block") {
+            memoBox.style.display = "none";
+            return;
+        }
+
+        const mode = modes[currentMode];
+        const data = mode.data[currentItem];
+        document.getElementById("memoName").textContent = currentItem;
+
+        const body = document.getElementById("memoBody");
+        body.textContent = "";
+        mode.fields.forEach(([label, key]) => {
+            const row = document.createElement("div");
+            const strong = document.createElement("strong");
+            strong.textContent = `【${label}】`;
+            row.appendChild(strong);
+            row.appendChild(document.createTextNode(" " + (data[key] || "-")));
+            body.appendChild(row);
+        });
+
+        memoBox.style.display = "block";
+    }
+</script>
+
+</body>
+</html>
