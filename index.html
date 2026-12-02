@@ -127,6 +127,31 @@
             border-bottom: 1px solid #eee;
             padding-bottom: 4px;
         }
+        /* 一覧（折りたたみ） */
+        #listBox {
+            text-align: left;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fff;
+            margin-bottom: 20px;
+        }
+        #listBox summary {
+            cursor: pointer;
+            padding: 12px 14px;
+            font-size: 1rem;
+            color: #007bff;
+            font-weight: bold;
+            user-select: none;
+        }
+        #listBox ul {
+            margin: 0;
+            padding: 0 14px 12px 36px;
+            max-height: 260px;
+            overflow-y: auto;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            color: #333;
+        }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(-10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -150,9 +175,18 @@
         <label>
             <input type="checkbox" id="noDuplicateCheck"> 重複なしで抽選する
         </label>
+        <br>
+        <label>
+            <input type="checkbox" id="keepOpenCheck"> 詳細を開いたままにする
+        </label>
     </div>
 
     <button onclick="drawLottery()">くじを引く！</button>
+
+    <details id="listBox">
+        <summary id="listSummary">入っているお題の一覧</summary>
+        <ul id="listItems"></ul>
+    </details>
 
     <div id="memoBox">
         <div class="memo-title" id="memoName">項目名</div>
@@ -260,8 +294,34 @@
     let currentMode = "rom";
     let remainingItems = Object.keys(modes[currentMode].data);
     let currentItem = "";
+    let memoOpen = false; // 詳細を開いている状態かどうか
+
+    // 今のモードに入っているお題を一覧に表示する
+    function renderList() {
+        const names = Object.keys(modes[currentMode].data);
+        document.getElementById("listSummary").textContent = `入っているお題の一覧（${names.length}件）`;
+        const ul = document.getElementById("listItems");
+        ul.textContent = "";
+        names.forEach(name => {
+            const li = document.createElement("li");
+            li.textContent = name;
+            ul.appendChild(li);
+        });
+    }
+
+    // 抽選のあと、「開いたままにする」がONで詳細が開いていれば、新しいお題の詳細を表示する
+    function refreshMemo() {
+        const keep = document.getElementById("keepOpenCheck").checked;
+        if (keep && memoOpen && currentItem) {
+            showMemo();
+        } else {
+            document.getElementById("memoBox").style.display = "none";
+            memoOpen = false;
+        }
+    }
 
     function resetDisplay() {
+        if (!document.getElementById("keepOpenCheck").checked) memoOpen = false;
         currentItem = "";
         remainingItems = Object.keys(modes[currentMode].data);
         document.getElementById("result").textContent = "？";
@@ -275,10 +335,16 @@
         document.getElementById("btnRom").classList.toggle("active", mode === "rom");
         document.getElementById("btnMmt").classList.toggle("active", mode === "mmt");
         resetDisplay();
+        renderList();
     }
 
     // 1回押すごとに1つだけお題を引く
     function drawLottery() {
+        drawOnce();
+        refreshMemo();
+    }
+
+    function drawOnce() {
         document.getElementById("memoBox").style.display = "none";
 
         const items = Object.keys(modes[currentMode].data);
@@ -316,9 +382,17 @@
         const memoBox = document.getElementById("memoBox");
         if (memoBox.style.display === "block") {
             memoBox.style.display = "none";
+            memoOpen = false;
             return;
         }
 
+        memoOpen = true;
+        showMemo();
+    }
+
+    // 今のお題の詳細を表示する
+    function showMemo() {
+        const memoBox = document.getElementById("memoBox");
         const mode = modes[currentMode];
         const data = mode.data[currentItem];
         document.getElementById("memoName").textContent = currentItem;
@@ -336,6 +410,8 @@
 
         memoBox.style.display = "block";
     }
+
+    renderList();
 </script>
 
 </body>
