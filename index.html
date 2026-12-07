@@ -152,6 +152,19 @@
             line-height: 1.8;
             color: #333;
         }
+        /* 一覧の項目はタップで詳細を開ける */
+        #listBox li {
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        #listBox li:hover {
+            background-color: #e1f0ff;
+        }
+        #listBox li.selected {
+            background-color: #007bff;
+            color: white;
+        }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(-10px); }
             to { opacity: 1; transform: translateY(0); }
@@ -233,46 +246,47 @@
         "足関節の外がえし": { rom: "20°", base: "足底への垂直線（または下腿軸への垂直線）", move: "足底面" }
     };
 
-    // ===== MMTのデータ（お題＋メモ。ここに自分で書き足す） =====
-    // 書き方: "お題": { memo: "ここにメモ" },
+    // ===== MMTのデータ（お題＋筋肉＋メモ。ここに自分で書き足す） =====
+    // 書き方: "お題": { muscle: "言う筋肉", memo: "ここにメモ" },
+    // muscle を書いていないお題は「-」と表示される
     const mmtData = {
-        "体幹伸展": { memo: "ここにメモを書く" },
-        "骨盤挙上": { memo: "ここにメモを書く" },
-        "体幹屈曲": { memo: "ここにメモを書く" },
-        "体幹回旋": { memo: "ここにメモを書く" },
-        "肩甲骨外転と上方回旋": { memo: "ここにメモを書く" },
-        "肩甲骨挙上": { memo: "ここにメモを書く" },
-        "肩甲骨内転": { memo: "ここにメモを書く" },
-        "肩甲骨下制と内転": { memo: "ここにメモを書く" },
-        "肩甲骨内転と下方回旋": { memo: "ここにメモを書く" },
-        "広背筋": { memo: "ここにメモを書く" },
-        "肩屈曲": { memo: "ここにメモを書く" },
-        "肩伸展": { memo: "ここにメモを書く" },
-        "肩外転": { memo: "ここにメモを書く" },
-        "肩水平外転": { memo: "ここにメモを書く" },
-        "肩水平内転": { memo: "ここにメモを書く" },
-        "肩外旋": { memo: "ここにメモを書く" },
-        "肩内旋": { memo: "ここにメモを書く" },
-        "肘屈曲": { memo: "ここにメモを書く" },
-        "肘伸展": { memo: "ここにメモを書く" },
-        "前腕回外": { memo: "ここにメモを書く" },
-        "前腕回内": { memo: "ここにメモを書く" },
-        "手関節屈曲": { memo: "ここにメモを書く" },
-        "手関節伸展": { memo: "ここにメモを書く" },
-        "股関節屈曲": { memo: "ここにメモを書く" },
-        "股関節屈曲、外転、外旋と膝屈曲": { memo: "ここにメモを書く" },
-        "股関節伸展": { memo: "ここにメモを書く" },
-        "股関節外転": { memo: "ここにメモを書く" },
-        "屈曲位からの股関節外転": { memo: "ここにメモを書く" },
-        "股関節内転": { memo: "ここにメモを書く" },
-        "股関節外旋": { memo: "ここにメモを書く" },
-        "股関節内旋": { memo: "ここにメモを書く" },
-        "膝屈曲": { memo: "ここにメモを書く" },
-        "膝伸展": { memo: "ここにメモを書く" },
-        "足関節底屈": { memo: "ここにメモを書く" },
-        "足関節の背屈と足の内がえし": { memo: "ここにメモを書く" },
-        "足の内がえし": { memo: "ここにメモを書く" },
-        "足の底屈を伴う足の外がえし": { memo: "ここにメモを書く" }
+        "体幹伸展": { muscle: "腰腸肋筋、胸最長筋、多裂筋", memo: "ここにメモを書く" },
+        "骨盤挙上": { muscle: "外腹斜筋、内腹斜筋、腰方形筋", memo: "ここにメモを書く" },
+        "体幹屈曲": { muscle: "腹直筋、外腹斜筋、内腹斜筋", memo: "ここにメモを書く" },
+        "体幹回旋": { muscle: "外腹斜筋、内腹斜筋", memo: "ここにメモを書く" },
+        "肩甲骨外転と上方回旋": { muscle: "前鋸筋", memo: "ここにメモを書く" },
+        "肩甲骨挙上": { muscle: "僧帽筋(上部線維)", memo: "ここにメモを書く" },
+        "肩甲骨内転": { muscle: "僧帽筋(中部線維)", memo: "ここにメモを書く" },
+        "肩甲骨下制と内転": { muscle: "僧帽筋(中部・下部線維)", memo: "ここにメモを書く" },
+        "肩甲骨内転と下方回旋": { muscle: "大菱形筋、小菱形筋", memo: "ここにメモを書く" },
+        "広背筋": { muscle: "広背筋", memo: "ここにメモを書く" },
+        "肩屈曲": { muscle: "三角筋(前部)", memo: "ここにメモを書く" },
+        "肩伸展": { muscle: "三角筋(後部)", memo: "ここにメモを書く" },
+        "肩外転": { muscle: "三角筋(中部)", memo: "ここにメモを書く" },
+        "肩水平外転": { muscle: "三角筋(後部)", memo: "ここにメモを書く" },
+        "肩水平内転": { muscle: "大胸筋", memo: "ここにメモを書く" },
+        "肩外旋": { muscle: "棘下筋", memo: "ここにメモを書く" },
+        "肩内旋": { muscle: "肩甲下筋", memo: "ここにメモを書く" },
+        "肘屈曲": { muscle: "上腕筋、上腕二頭筋、腕橈骨筋", memo: "ここにメモを書く" },
+        "肘伸展": { muscle: "上腕三頭筋", memo: "ここにメモを書く" },
+        "前腕回外": { muscle: "上腕二頭筋両頭、回外筋", memo: "ここにメモを書く" },
+        "前腕回内": { muscle: "円回内筋", memo: "ここにメモを書く" },
+        "手関節屈曲": { muscle: "橈側手根屈筋、尺側手根屈筋", memo: "ここにメモを書く" },
+        "手関節伸展": { muscle: "長橈側手根伸筋", memo: "ここにメモを書く" },
+        "股関節屈曲": { muscle: "腸骨筋、大腰筋", memo: "ここにメモを書く" },
+        "股関節屈曲、外転、外旋と膝屈曲": { muscle: "縫工筋", memo: "ここにメモを書く" },
+        "股関節伸展": { muscle: "大殿筋", memo: "ここにメモを書く" },
+        "股関節外転": { muscle: "中殿筋", memo: "ここにメモを書く" },
+        "屈曲位からの股関節外転": { muscle: "大腿筋膜張筋", memo: "ここにメモを書く" },
+        "股関節内転": { muscle: "大内転筋", memo: "ここにメモを書く" },
+        "股関節外旋": { muscle: "外閉鎖筋、内閉鎖筋", memo: "ここにメモを書く" },
+        "股関節内旋": { muscle: "小殿筋(前部)", memo: "ここにメモを書く" },
+        "膝屈曲": { muscle: "大腿二頭筋", memo: "ここにメモを書く" },
+        "膝伸展": { muscle: "大腿直筋、中間広筋、外側広筋、長内側広筋", memo: "ここにメモを書く" },
+        "足関節底屈": { muscle: "ヒラメ筋", memo: "ここにメモを書く" },
+        "足関節の背屈と足の内がえし": { muscle: "前脛骨筋", memo: "ここにメモを書く" },
+        "足の内がえし": { muscle: "後脛骨筋", memo: "ここにメモを書く" },
+        "足の底屈を伴う足の外がえし": { muscle: "長腓骨筋", memo: "ここにメモを書く" }
         // ここに追加（最後以外は「,」を忘れずに）
     };
 
@@ -287,7 +301,7 @@
         mmt: {
             title: "徒手筋力検査（MMT）",
             data: mmtData,
-            fields: [["メモ", "memo"]]
+            fields: [["主動作筋", "muscle"], ["メモ", "memo"]]
         }
     };
 
@@ -296,7 +310,7 @@
     let currentItem = "";
     let memoOpen = false; // 詳細を開いている状態かどうか
 
-    // 今のモードに入っているお題を一覧に表示する
+    // 今のモードに入っているお題を一覧に表示する（タップで詳細を開ける）
     function renderList() {
         const names = Object.keys(modes[currentMode].data);
         document.getElementById("listSummary").textContent = `入っているお題の一覧（${names.length}件）`;
@@ -305,8 +319,27 @@
         names.forEach(name => {
             const li = document.createElement("li");
             li.textContent = name;
+            li.onclick = () => openFromList(name);
             ul.appendChild(li);
         });
+        highlightListItem();
+    }
+
+    // 一覧で今のお題に色をつける
+    function highlightListItem() {
+        document.querySelectorAll("#listItems li").forEach(li => {
+            li.classList.toggle("selected", li.textContent === currentItem);
+        });
+    }
+
+    // 一覧からお題を選んで詳細を開く（くじの残りには影響しない）
+    function openFromList(name) {
+        currentItem = name;
+        document.getElementById("result").textContent = name;
+        memoOpen = true;
+        showMemo();
+        highlightListItem();
+        document.getElementById("memoBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     // 抽選のあと、「開いたままにする」がONで詳細が開いていれば、新しいお題の詳細を表示する
@@ -342,6 +375,7 @@
     function drawLottery() {
         drawOnce();
         refreshMemo();
+        highlightListItem();
     }
 
     function drawOnce() {
