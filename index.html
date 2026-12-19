@@ -34,7 +34,7 @@
         /* ROM / MMT / 筋肉 / くじ 切り替え */
         .mode-switch {
             display: flex;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
             border: 2px solid #007bff;
             border-radius: 8px;
             overflow: hidden;
@@ -61,6 +61,141 @@
         .mode-btn.active {
             background-color: #007bff;
             color: white;
+        }
+        /* ROMの下に表示するクイズへのリンク */
+        #romQuizLinkWrap {
+            text-align: left;
+            margin-bottom: 16px;
+        }
+        .quiz-link {
+            display: inline-block;
+            color: #007bff;
+            font-size: 0.92rem;
+            font-weight: bold;
+            text-decoration: underline;
+            background: #f0f7ff;
+            border: 1px solid #cce3ff;
+            border-radius: 6px;
+            padding: 7px 12px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .quiz-link:hover {
+            background: #e1f0ff;
+        }
+        /* ROM角度クイズパネル */
+        #romQuizPanel {
+            display: none;
+            text-align: left;
+            border: 1px solid #cce3ff;
+            border-radius: 8px;
+            background: #f8fbff;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+        .quiz-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.88rem;
+            color: #555;
+        }
+        .quiz-back-link {
+            color: #007bff;
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .quiz-question-box {
+            text-align: center;
+            background: white;
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            padding: 16px 12px;
+            margin-bottom: 14px;
+        }
+        .quiz-question-label {
+            font-size: 0.82rem;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        .quiz-question-name {
+            font-size: 1.55rem;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .quiz-input-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        #quizAnswerInput {
+            width: 110px;
+            padding: 10px 12px;
+            font-size: 1.2rem;
+            text-align: center;
+            border: 2px solid #b8d4f5;
+            border-radius: 6px;
+            outline: none;
+        }
+        #quizAnswerInput:focus {
+            border-color: #007bff;
+        }
+        .quiz-unit {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #333;
+        }
+        .quiz-btn-row {
+            display: flex;
+            gap: 8px;
+        }
+        .quiz-btn {
+            flex: 1;
+            padding: 10px 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        #quizCheckBtn {
+            background: #28a745;
+            color: white;
+        }
+        #quizCheckBtn:hover {
+            background: #218838;
+        }
+        #quizNextBtn {
+            background: #007bff;
+            color: white;
+        }
+        #quizNextBtn:hover {
+            background: #0056b3;
+        }
+        #quizFeedback {
+            display: none;
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+        #quizFeedback.correct {
+            display: block;
+            background: #e8f7ed;
+            border-left: 4px solid #28a745;
+            color: #1e5f30;
+        }
+        #quizFeedback.wrong {
+            display: block;
+            background: #fdecec;
+            border-left: 4px solid #dc3545;
+            color: #842029;
         }
         /* 一覧（常時表示） */
         #listBox {
@@ -145,6 +280,7 @@
         /* くじパネル */
         #lotteryPanel {
             display: none;
+            margin-bottom: 18px;
         }
         .lottery-target-switch {
             display: inline-flex;
@@ -283,6 +419,36 @@
         <button class="mode-btn" id="btnMmt" onclick="setMode('mmt')">MMT</button>
         <button class="mode-btn" id="btnMuscle" onclick="setMode('muscle')">筋肉</button>
         <button class="mode-btn" id="btnLottery" onclick="setMode('lottery')">くじ</button>
+    </div>
+
+    <!-- ROMタブの下に出るリンク -->
+    <div id="romQuizLinkWrap">
+        <a href="#rom-quiz" class="quiz-link" onclick="openRomQuiz(event)">▶ ROM角度クイズ（ランダム出題・入力判定）</a>
+    </div>
+
+    <!-- ROM角度クイズパネル -->
+    <div id="romQuizPanel">
+        <div class="quiz-top-bar">
+            <span id="quizScore">正解: 0 / 0（残り: 0）</span>
+            <span class="quiz-back-link" onclick="closeRomQuiz()">一覧に戻る</span>
+        </div>
+
+        <div class="quiz-question-box">
+            <div class="quiz-question-label">このROMの参考可動域は何度？</div>
+            <div class="quiz-question-name" id="quizQuestionName">-</div>
+        </div>
+
+        <div class="quiz-input-row">
+            <input type="number" id="quizAnswerInput" inputmode="numeric" placeholder="例: 180" onkeydown="if(event.key==='Enter'){handleQuizEnter();}">
+            <span class="quiz-unit">°</span>
+        </div>
+
+        <div class="quiz-btn-row">
+            <button class="quiz-btn" id="quizCheckBtn" onclick="checkRomQuizAnswer()">判定する</button>
+            <button class="quiz-btn" id="quizNextBtn" onclick="nextRomQuizQuestion()">次の問題へ</button>
+        </div>
+
+        <div id="quizFeedback"></div>
     </div>
 
     <div id="lotteryPanel">
@@ -761,6 +927,119 @@
     let currentItem = "";
     let memoOpen = false;
 
+    // ===== ROM角度クイズ用 =====
+    const romQuizAllNames = Object.keys(romData).filter(name => Boolean(romData[name].rom));
+    let romQuizPool = [];
+    let romQuizCurrentName = "";
+    let romQuizAnswered = false;
+    let romQuizCorrectCount = 0;
+    let romQuizTotalCount = 0;
+
+    function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function openRomQuiz(event) {
+        if (event) event.preventDefault();
+        if (currentMode !== "rom") setMode("rom");
+        document.getElementById("romQuizLinkWrap").style.display = "none";
+        document.getElementById("romQuizPanel").style.display = "block";
+        document.getElementById("title").textContent = "ROM角度クイズ";
+        document.getElementById("memoBox").style.display = "none";
+        memoOpen = false;
+
+        if (romQuizPool.length === 0 && !romQuizCurrentName) {
+            romQuizPool = shuffle(romQuizAllNames);
+            romQuizCorrectCount = 0;
+            romQuizTotalCount = 0;
+            nextRomQuizQuestion();
+        } else {
+            updateQuizScore();
+            document.getElementById("quizAnswerInput").focus();
+        }
+    }
+
+    function closeRomQuiz() {
+        document.getElementById("romQuizPanel").style.display = "none";
+        if (currentMode === "rom") {
+            document.getElementById("romQuizLinkWrap").style.display = "block";
+            document.getElementById("title").textContent = modes.rom.title;
+        }
+    }
+
+    function updateQuizScore() {
+        document.getElementById("quizScore").textContent =
+            `正解: ${romQuizCorrectCount} / ${romQuizTotalCount}（残り: ${romQuizPool.length}）`;
+    }
+
+    function nextRomQuizQuestion() {
+        if (romQuizPool.length === 0) {
+            romQuizPool = shuffle(romQuizAllNames);
+        }
+        romQuizCurrentName = romQuizPool.pop();
+        romQuizAnswered = false;
+        document.getElementById("quizQuestionName").textContent = romQuizCurrentName;
+
+        const input = document.getElementById("quizAnswerInput");
+        input.value = "";
+        input.focus();
+
+        const fb = document.getElementById("quizFeedback");
+        fb.className = "";
+        fb.textContent = "";
+
+        updateQuizScore();
+    }
+
+    function checkRomQuizAnswer() {
+        if (!romQuizCurrentName || romQuizAnswered) return;
+        const input = document.getElementById("quizAnswerInput");
+        const raw = input.value.trim();
+        if (raw === "") {
+            input.focus();
+            return;
+        }
+
+        const userVal = Number(raw);
+        const correctStr = romData[romQuizCurrentName].rom; // 例: "180°"
+        const correctVal = parseInt(correctStr, 10);
+        const isCorrect = userVal === correctVal;
+
+        romQuizAnswered = true;
+        romQuizTotalCount += 1;
+        if (isCorrect) romQuizCorrectCount += 1;
+
+        const fb = document.getElementById("quizFeedback");
+        fb.className = isCorrect ? "correct" : "wrong";
+        fb.textContent = "";
+
+        const resultTitle = document.createElement("div");
+        resultTitle.style.fontWeight = "bold";
+        resultTitle.textContent = isCorrect
+            ? `⭕ 正解！ ${correctStr}`
+            : `❌ 不正解（正解は ${correctStr}）`;
+        fb.appendChild(resultTitle);
+
+        const detail = document.createElement("div");
+        detail.textContent = `基本軸：${romData[romQuizCurrentName].base} ／ 移動軸：${romData[romQuizCurrentName].move}`;
+        fb.appendChild(detail);
+
+        updateQuizScore();
+    }
+
+    function handleQuizEnter() {
+        if (romQuizAnswered) {
+            nextRomQuizQuestion();
+        } else {
+            checkRomQuizAnswer();
+        }
+    }
+
     function renderList() {
         const ul = document.getElementById("listItems");
         ul.textContent = "";
@@ -845,6 +1124,8 @@
 
         const isLottery = mode === "lottery";
         document.getElementById("lotteryPanel").style.display = isLottery ? "block" : "none";
+        document.getElementById("romQuizLinkWrap").style.display = mode === "rom" ? "block" : "none";
+        document.getElementById("romQuizPanel").style.display = "none";
 
         if (isLottery) {
             document.getElementById("title").textContent = `くじ（${lotteryTarget.toUpperCase()}）`;
