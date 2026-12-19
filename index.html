@@ -3,34 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>評価学 ROM・MMT練習ツール</title>
+    <title>評価学 ROM・MMT・筋肉・くじ</title>
     <style>
         body {
             font-family: 'Helvetica Neue', Arial, sans-serif;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
             background-color: #f0f2f5;
             margin: 0;
-            padding: 20px;
+            padding: 20px 20px 230px; /* 固定メモ欄と重ならないよう下部余白を確保 */
             box-sizing: border-box;
         }
         .container {
             text-align: center;
             background: white;
-            padding: 40px;
+            padding: 30px;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            max-width: 400px;
+            max-width: 580px;
             width: 100%;
         }
         h1 {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             color: #333;
+            margin-top: 0;
             margin-bottom: 20px;
         }
-        /* ROM / MMT 切り替え */
+        /* ROM / MMT / 筋肉 / くじ 切り替え */
         .mode-switch {
             display: flex;
             margin-bottom: 20px;
@@ -42,11 +43,17 @@
             flex: 1;
             margin: 0;
             padding: 10px 0;
-            font-size: 1rem;
-            border-radius: 0;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border: none;
+            border-right: 1px solid #cce3ff;
             background-color: white;
             color: #007bff;
-            width: auto;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .mode-btn:last-child {
+            border-right: none;
         }
         .mode-btn:hover {
             background-color: #e1f0ff;
@@ -55,22 +62,126 @@
             background-color: #007bff;
             color: white;
         }
+        /* 一覧（常時表示） */
+        #listBox {
+            text-align: left;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fff;
+        }
+        .list-header {
+            padding: 12px 14px;
+            font-size: 1rem;
+            color: #007bff;
+            font-weight: bold;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #ddd;
+            border-radius: 6px 6px 0 0;
+        }
+        .group-title {
+            padding: 8px 14px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #495057;
+            background-color: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .group-title:first-child {
+            border-top: none;
+        }
+        #listItems {
+            margin: 0;
+            padding: 6px 0;
+            list-style: none;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #333;
+        }
+        .muscle-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 10px;
+            padding: 7px 14px;
+            border-bottom: 1px solid #f1f3f5;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .muscle-row:last-child {
+            border-bottom: none;
+        }
+        .muscle-row:hover {
+            background-color: #e1f0ff;
+        }
+        .muscle-row.selected {
+            background-color: #007bff;
+            color: white;
+        }
+        .muscle-name {
+            font-weight: bold;
+            min-width: 150px;
+        }
+        .muscle-meta {
+            font-size: 0.82rem;
+            color: #555;
+            flex: 1 1 260px;
+        }
+        .muscle-row.selected .muscle-meta {
+            color: #e8f3ff;
+        }
+        .plain-row {
+            padding: 5px 14px 5px 26px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .plain-row:hover {
+            background-color: #e1f0ff;
+        }
+        .plain-row.selected {
+            background-color: #007bff;
+            color: white;
+        }
+        /* くじパネル */
+        #lotteryPanel {
+            display: none;
+        }
+        .lottery-target-switch {
+            display: inline-flex;
+            border: 1.5px solid #007bff;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+        .target-btn {
+            border: none;
+            background: white;
+            color: #007bff;
+            padding: 7px 18px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .target-btn.active {
+            background: #007bff;
+            color: white;
+        }
         #result {
-            font-size: 2rem;
+            font-size: 1.7rem;
             font-weight: bold;
             color: #007bff;
-            min-height: 60px;
+            min-height: 68px;
             display: flex;
             justify-content: center;
             align-items: center;
-            margin: 20px 0;
+            margin: 12px 0 10px;
             border: 2px dashed #007bff;
             border-radius: 8px;
             background-color: #f0f7ff;
             cursor: pointer;
             transition: background 0.2s, transform 0.1s;
-            padding: 0 8px;
-            word-break: break-all;
+            padding: 8px 12px;
+            word-break: break-word;
         }
         #result:hover {
             background-color: #e1f0ff;
@@ -81,130 +192,133 @@
         .hint-text {
             font-size: 0.8rem;
             color: #666;
-            margin-top: -15px;
-            margin-bottom: 15px;
+            margin-bottom: 14px;
         }
         .options {
-            margin-bottom: 20px;
-            text-align: center;
-            font-size: 0.95rem;
+            margin-bottom: 16px;
+            font-size: 0.92rem;
             color: #555;
+            line-height: 1.8;
         }
         .options input {
             cursor: pointer;
         }
-        button {
+        .draw-btn {
             background-color: #007bff;
             color: white;
             border: none;
             padding: 12px 24px;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             border-radius: 6px;
             cursor: pointer;
             transition: background 0.2s;
             width: 100%;
-            margin-bottom: 20px;
         }
-        button:hover {
+        .draw-btn:hover {
             background-color: #0056b3;
         }
+        /* 画面下部に固定する詳細ボックス */
         #memoBox {
             display: none;
+            position: fixed;
+            left: 50%;
+            bottom: 12px;
+            transform: translateX(-50%);
+            width: calc(100% - 24px);
+            max-width: 580px;
+            max-height: 44vh;
+            overflow-y: auto;
+            z-index: 1000;
             text-align: left;
-            background-color: #f8f9fa;
-            border-left: 4px solid #28a745;
-            padding: 15px;
-            border-radius: 4px;
+            background-color: #ffffff;
+            border: 1px solid #d4e6d8;
+            border-left: 5px solid #28a745;
+            padding: 14px 16px;
+            border-radius: 8px;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.16);
             font-size: 0.9rem;
-            line-height: 1.6;
+            line-height: 1.65;
             color: #333;
-            animation: fadeIn 0.3s ease-out;
+            box-sizing: border-box;
+            animation: slideUp 0.2s ease-out;
         }
-        .memo-title {
-            font-weight: bold;
-            color: #28a745;
+        .memo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
             margin-bottom: 8px;
             border-bottom: 1px solid #eee;
             padding-bottom: 4px;
         }
-        /* 一覧（折りたたみ） */
-        #listBox {
-            text-align: left;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            background: #fff;
-            margin-bottom: 20px;
-        }
-        #listBox summary {
-            cursor: pointer;
-            padding: 12px 14px;
-            font-size: 1rem;
-            color: #007bff;
+        .memo-title {
             font-weight: bold;
-            user-select: none;
+            color: #28a745;
         }
-        #listBox ul {
-            margin: 0;
-            padding: 0 14px 12px 36px;
-            max-height: 260px;
-            overflow-y: auto;
-            font-size: 0.95rem;
-            line-height: 1.8;
-            color: #333;
-        }
-        /* 一覧の項目はタップで詳細を開ける */
-        #listBox li {
-            cursor: pointer;
-            padding: 2px 6px;
+        .memo-close {
+            border: none;
+            background: #eef2f5;
+            color: #555;
             border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
         }
-        #listBox li:hover {
-            background-color: #e1f0ff;
+        .memo-close:hover {
+            background: #dde3e8;
         }
-        #listBox li.selected {
-            background-color: #007bff;
-            color: white;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translate(-50%, 12px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1 id="title">関節可動域（ROM）</h1>
+    <h1 id="title">関節可動域（ROM）一覧</h1>
 
     <div class="mode-switch">
         <button class="mode-btn active" id="btnRom" onclick="setMode('rom')">ROM</button>
         <button class="mode-btn" id="btnMmt" onclick="setMode('mmt')">MMT</button>
+        <button class="mode-btn" id="btnMuscle" onclick="setMode('muscle')">筋肉</button>
+        <button class="mode-btn" id="btnLottery" onclick="setMode('lottery')">くじ</button>
     </div>
 
-    <div id="result" onclick="toggleMemo()">？</div>
-    <div class="hint-text" id="hintText">（タップすると詳細を表示）</div>
+    <div id="lotteryPanel">
+        <div class="lottery-target-switch">
+            <button class="target-btn active" id="targetRom" onclick="setLotteryTarget('rom')">ROMくじ</button>
+            <button class="target-btn" id="targetMmt" onclick="setLotteryTarget('mmt')">MMTくじ</button>
+        </div>
 
-    <div class="options">
-        <label>
-            <input type="checkbox" id="noDuplicateCheck"> 重複なしで抽選する
-        </label>
-        <br>
-        <label>
-            <input type="checkbox" id="keepOpenCheck"> 詳細を開いたままにする
-        </label>
+        <div id="result" onclick="toggleLotteryMemo()">？</div>
+        <div class="hint-text">（タップすると詳細を表示・非表示）</div>
+
+        <div class="options">
+            <label>
+                <input type="checkbox" id="noDuplicateCheck" onchange="resetLotteryPool()"> 重複なしで抽選する
+            </label>
+            <br>
+            <label>
+                <input type="checkbox" id="keepOpenCheck"> 詳細を開いたままにする
+            </label>
+        </div>
+
+        <button class="draw-btn" onclick="drawLottery()">くじを引く！</button>
     </div>
 
-    <button onclick="drawLottery()">くじを引く！</button>
-
-    <details id="listBox">
-        <summary id="listSummary">入っているお題の一覧</summary>
+    <div id="listBox">
+        <div class="list-header" id="listHeader">入っているお題の一覧</div>
         <ul id="listItems"></ul>
-    </details>
-
-    <div id="memoBox">
-        <div class="memo-title" id="memoName">項目名</div>
-        <div id="memoBody"></div>
     </div>
+</div>
+
+<div id="memoBox">
+    <div class="memo-header">
+        <div class="memo-title" id="memoName">項目名</div>
+        <button class="memo-close" onclick="closeMemo()">閉じる</button>
+    </div>
+    <div id="memoBody"></div>
 </div>
 
 <script>
@@ -245,7 +359,7 @@
         "足関節の内がえし": { rom: "30°", base: "足底への垂直線（または下腿軸への垂直線）", move: "足底面" },
         "足関節の外がえし": { rom: "20°", base: "足底への垂直線（または下腿軸への垂直線）", move: "足底面" },
 
-        // ----- 形態測定（point: 測定点 / posture: 肢位 / note: 注意点） -----
+        // ----- 形態測定 -----
         "大腿長と下腿長": {
             point: "大腿長：大転子 → 大腿骨外側上顆（または膝関節外側裂隙）／下腿長：膝関節外側裂隙 → 外果",
             posture: "背臥位、股関節・膝関節伸展位",
@@ -283,9 +397,7 @@
         }
     };
 
-    // ===== MMTのデータ（お題＋筋肉＋メモ。ここに自分で書き足す） =====
-    // 書き方: "お題": { muscle: "言う筋肉", memo: "ここにメモ" },
-    // muscle を書いていないお題は「-」と表示される
+    // ===== MMTのデータ =====
     const mmtData = {
         "体幹伸展": { muscle: "腰腸肋筋、胸最長筋、多裂筋", memo: "ここにメモを書く" },
         "骨盤挙上": { muscle: "外腹斜筋、内腹斜筋、腰方形筋", memo: "ここにメモを書く" },
@@ -320,157 +432,509 @@
         "膝屈曲": { muscle: "大腿二頭筋", memo: "ここにメモを書く" },
         "膝伸展": { muscle: "大腿直筋、中間広筋、外側広筋、長内側広筋", memo: "ここにメモを書く" },
         "足関節底屈": { muscle: "ヒラメ筋", memo: "ここにメモを書く" },
-        "足関節の背屈と足の内がえし": { muscle: "前脛骨筋", memo: "ここにメモを書く" },
-        // ここに追加（最後以外は「,」を忘れずに）
+        "足関節の背屈と足の内がえし": { muscle: "前脛骨筋", memo: "ここにメモを書く" }
     };
 
-    // ===== モードごとの設定 =====
-    // fields: [表示ラベル, データのキー]。表示項目を変えたいときはここを編集
+    // ===== 筋肉のデータ（部位別・起始／停止／支配神経／作用） =====
+    const muscleGroups = [
+        {
+            group: "体幹",
+            items: {
+                "腰腸肋筋": {
+                    origin: "腸骨稜、仙骨後面、胸腰筋膜",
+                    insertion: "第1〜12肋骨角、第1〜4腰椎肋骨突起",
+                    nerve: "脊髄神経後枝",
+                    action: "脊柱の伸展・同側側屈"
+                },
+                "胸最長筋": {
+                    origin: "仙骨後面、腰椎棘突起・横突起、胸腰筋膜",
+                    insertion: "全胸椎横突起、第2〜12肋骨角",
+                    nerve: "脊髄神経後枝",
+                    action: "脊柱の伸展・同側側屈"
+                },
+                "多裂筋": {
+                    origin: "仙骨後面、腰椎・胸椎乳様突起／横突起、頚椎関節突起",
+                    insertion: "2〜4椎骨上方の棘突起",
+                    nerve: "脊髄神経後枝",
+                    action: "脊柱の伸展・反対側回旋・分節安定"
+                },
+                "腹直筋": {
+                    origin: "恥骨結合、恥骨稜",
+                    insertion: "第5〜7肋軟骨、剣状突起",
+                    nerve: "肋間神経（T5〜T12）",
+                    action: "体幹の屈曲、骨盤の後傾、腹圧上昇"
+                },
+                "外腹斜筋": {
+                    origin: "第5〜12肋骨外面",
+                    insertion: "腸骨稜外唇、鼠径靭帯、腹直筋鞘前葉",
+                    nerve: "肋間神経（T5〜T12）、肋下神経",
+                    action: "体幹の屈曲・同側側屈・反対側回旋"
+                },
+                "内腹斜筋": {
+                    origin: "胸腰筋膜、腸骨稜中間線、鼠径靭帯外側1/2",
+                    insertion: "第10〜12肋骨下縁、腹直筋鞘、結合腱",
+                    nerve: "肋間神経（T7〜T12）、腸骨下腹神経、腸骨鼠径神経",
+                    action: "体幹の屈曲・同側側屈・同側回旋"
+                },
+                "腰方形筋": {
+                    origin: "腸骨稜後部、腸腰靭帯",
+                    insertion: "第12肋骨下縁、第1〜4腰椎横突起",
+                    nerve: "肋下神経、腰神経叢の枝（T12, L1〜L4）",
+                    action: "骨盤の挙上、腰椎の同側側屈、第12肋骨の固定"
+                }
+            }
+        },
+        {
+            group: "肩甲骨・肩",
+            items: {
+                "前鋸筋": {
+                    origin: "第1〜9肋骨外面",
+                    insertion: "肩甲骨内側縁（前面）",
+                    nerve: "長胸神経（C5〜C7）",
+                    action: "肩甲骨の外転・上方回旋、内側縁の胸郭への固定"
+                },
+                "僧帽筋（上部・中部・下部線維）": {
+                    origin: "後頭骨外後頭隆起、項靭帯、C7〜T12棘突起",
+                    insertion: "鎖骨外側1/3、肩峰、肩甲棘",
+                    nerve: "副神経（CN XI）、頚神経叢の枝（C3〜C4）",
+                    action: "上部：挙上・上方回旋／中部：内転／下部：下制・上方回旋"
+                },
+                "大菱形筋": {
+                    origin: "T2〜T5棘突起",
+                    insertion: "肩甲骨内側縁（肩甲棘根部〜下角）",
+                    nerve: "肩甲背神経（C4〜C5）",
+                    action: "肩甲骨の内転・挙上・下方回旋"
+                },
+                "小菱形筋": {
+                    origin: "C7〜T1棘突起",
+                    insertion: "肩甲骨内側縁（肩甲棘根部）",
+                    nerve: "肩甲背神経（C4〜C5）",
+                    action: "肩甲骨の内転・挙上・下方回旋"
+                },
+                "広背筋": {
+                    origin: "T7〜L5棘突起、胸腰筋膜、仙骨、腸骨稜後部、第9〜12肋骨",
+                    insertion: "上腕骨小結節稜",
+                    nerve: "胸背神経（C6〜C8）",
+                    action: "肩関節の伸展・内転・内旋"
+                },
+                "三角筋（前部・中部・後部）": {
+                    origin: "鎖骨外側1/3、肩峰、肩甲棘",
+                    insertion: "上腕骨三角筋粗面",
+                    nerve: "腋窩神経（C5〜C6）",
+                    action: "前部：屈曲・内旋／中部：外転／後部：伸展・外旋"
+                },
+                "大胸筋": {
+                    origin: "鎖骨内側1/2、胸骨前面、第1〜6肋軟骨、腹直筋鞘前葉",
+                    insertion: "上腕骨大結節稜",
+                    nerve: "外側胸筋神経・内側胸筋神経（C5〜T1）",
+                    action: "肩関節の内転・内旋・水平内転（鎖骨部は屈曲）"
+                },
+                "棘下筋": {
+                    origin: "肩甲骨棘下窩",
+                    insertion: "上腕骨大結節（中面）",
+                    nerve: "肩甲上神経（C5〜C6）",
+                    action: "肩関節の外旋、回旋筋腱板による安定"
+                },
+                "肩甲下筋": {
+                    origin: "肩甲下窩",
+                    insertion: "上腕骨小結節",
+                    nerve: "上部・下部肩甲下神経（C5〜C7）",
+                    action: "肩関節の内旋、回旋筋腱板による安定"
+                }
+            }
+        },
+        {
+            group: "肘・前腕・手関節",
+            items: {
+                "上腕筋": {
+                    origin: "上腕骨前面遠位1/2",
+                    insertion: "尺骨粗面",
+                    nerve: "筋皮神経（C5〜C6）",
+                    action: "肘関節の屈曲"
+                },
+                "上腕二頭筋": {
+                    origin: "長頭：関節上結節／短頭：烏口突起",
+                    insertion: "橈骨粗面、上腕二頭筋腱膜",
+                    nerve: "筋皮神経（C5〜C6）",
+                    action: "前腕の回外、肘関節の屈曲"
+                },
+                "腕橈骨筋": {
+                    origin: "上腕骨外側縁遠位部",
+                    insertion: "橈骨茎状突起",
+                    nerve: "橈骨神経（C5〜C6）",
+                    action: "肘関節の屈曲（中間位で特に有効）"
+                },
+                "上腕三頭筋": {
+                    origin: "長頭：関節下結節／外側頭・内側頭：上腕骨後面",
+                    insertion: "尺骨肘頭",
+                    nerve: "橈骨神経（C6〜C8）",
+                    action: "肘関節の伸展（長頭は肩関節の伸展・内転も補助）"
+                },
+                "回外筋": {
+                    origin: "上腕骨外側上顆、輪状靭帯、尺骨回外筋稜",
+                    insertion: "橈骨近位部",
+                    nerve: "橈骨神経深枝（後骨間神経, C6〜C7）",
+                    action: "前腕の回外"
+                },
+                "円回内筋": {
+                    origin: "腕骨頭：上腕骨内側上顆／尺骨頭：鈎状突起",
+                    insertion: "橈骨外側面中央",
+                    nerve: "正中神経（C6〜C7）",
+                    action: "前腕の回内、肘関節屈曲の補助"
+                },
+                "橈側手根屈筋": {
+                    origin: "上腕骨内側上顆",
+                    insertion: "第2（・第3）中手骨底",
+                    nerve: "正中神経（C6〜C7）",
+                    action: "手関節の掌屈・橈屈"
+                },
+                "尺側手根屈筋": {
+                    origin: "腕骨頭：上腕骨内側上顆／尺骨頭：肘頭・尺骨後面",
+                    insertion: "豆状骨、有鉤骨鉤、第5中手骨底",
+                    nerve: "尺骨神経（C7〜T1）",
+                    action: "手関節の掌屈・尺屈"
+                },
+                "長橈側手根伸筋": {
+                    origin: "上腕骨外側上顆稜",
+                    insertion: "第2中手骨底背側面",
+                    nerve: "橈骨神経（C6〜C7）",
+                    action: "手関節の背屈・橈屈"
+                }
+            }
+        },
+        {
+            group: "股関節",
+            items: {
+                "腸骨筋": {
+                    origin: "腸骨窩",
+                    insertion: "小転子",
+                    nerve: "大腿神経（L2〜L4）",
+                    action: "股関節の屈曲・外旋"
+                },
+                "大腰筋": {
+                    origin: "T12〜L5椎体側面・椎間円板・横突起",
+                    insertion: "小転子",
+                    nerve: "腰神経叢の枝（L1〜L3）",
+                    action: "股関節の屈曲、体幹の屈曲・同側側屈"
+                },
+                "縫工筋": {
+                    origin: "上前腸骨棘",
+                    insertion: "脛骨上部内側面（鵞足）",
+                    nerve: "大腿神経（L2〜L3）",
+                    action: "股関節の屈曲・外転・外旋、膝関節の屈曲"
+                },
+                "大殿筋": {
+                    origin: "腸骨翼後面、仙骨・尾骨後面、仙結節靭帯",
+                    insertion: "腸脛靭帯、殿筋粗面",
+                    nerve: "下殿神経（L5〜S2）",
+                    action: "股関節の伸展・外旋（上部は外転、下部は内転も補助）"
+                },
+                "中殿筋": {
+                    origin: "腸骨翼外面",
+                    insertion: "大転子外側面",
+                    nerve: "上殿神経（L4〜S1）",
+                    action: "股関節の外転（前部は内旋、後部は外旋も補助）、骨盤の水平保持"
+                },
+                "小殿筋（前部）": {
+                    origin: "腸骨翼外面",
+                    insertion: "大転子前縁",
+                    nerve: "上殿神経（L4〜S1）",
+                    action: "股関節の外転・内旋・屈曲補助"
+                },
+                "大腿筋膜張筋": {
+                    origin: "上前腸骨棘、腸骨稜前部",
+                    insertion: "腸脛靭帯",
+                    nerve: "上殿神経（L4〜S1）",
+                    action: "股関節の屈曲・外転・内旋、膝関節の安定"
+                },
+                "大内転筋": {
+                    origin: "恥骨下枝、坐骨枝、坐骨結節",
+                    insertion: "大腿骨粗線内側唇、内転筋結節",
+                    nerve: "閉鎖神経（L2〜L4）、坐骨神経（脛骨部, L4）",
+                    action: "股関節の内転（前部は屈曲・内旋、後部は伸展も補助）"
+                },
+                "外閉鎖筋": {
+                    origin: "閉鎖膜外面および周囲骨縁",
+                    insertion: "転子窩",
+                    nerve: "閉鎖神経（L3〜L4）",
+                    action: "股関節の外旋"
+                },
+                "内閉鎖筋": {
+                    origin: "閉鎖膜内面および周囲骨縁",
+                    insertion: "大転子内側",
+                    nerve: "仙骨神経叢の枝（L5〜S2）",
+                    action: "股関節の外旋・外転補助"
+                }
+            }
+        },
+        {
+            group: "膝・足",
+            items: {
+                "大腿二頭筋": {
+                    origin: "長頭：坐骨結節／短頭：大腿骨粗線外側唇",
+                    insertion: "腓骨頭",
+                    nerve: "長頭：坐骨神経（脛骨部）／短頭：坐骨神経（総腓骨神経部）",
+                    action: "膝関節の屈曲・外旋（長頭は股関節の伸展も補助）"
+                },
+                "大腿直筋": {
+                    origin: "下前腸骨棘、寛骨臼上縁",
+                    insertion: "膝蓋骨底 → 膝蓋靭帯 → 脛骨粗面",
+                    nerve: "大腿神経（L2〜L4）",
+                    action: "膝関節の伸展、股関節の屈曲"
+                },
+                "中間広筋": {
+                    origin: "大腿骨体前面・外側面",
+                    insertion: "膝蓋骨底 → 膝蓋靭帯 → 脛骨粗面",
+                    nerve: "大腿神経（L2〜L4）",
+                    action: "膝関節の伸展"
+                },
+                "外側広筋": {
+                    origin: "大転子、大腿骨粗線外側唇",
+                    insertion: "膝蓋骨底 → 膝蓋靭帯 → 脛骨粗面",
+                    nerve: "大腿神経（L2〜L4）",
+                    action: "膝関節の伸展"
+                },
+                "長内側広筋": {
+                    origin: "転子間線、大腿骨粗線内側唇",
+                    insertion: "膝蓋骨底 → 膝蓋靭帯 → 脛骨粗面",
+                    nerve: "大腿神経（L2〜L4）",
+                    action: "膝関節の伸展（伸展最終域での膝蓋骨安定）"
+                },
+                "ヒラメ筋": {
+                    origin: "腓骨頭・後面、脛骨ヒラメ筋線",
+                    insertion: "踵骨隆起（アキレス腱）",
+                    nerve: "脛骨神経（S1〜S2）",
+                    action: "足関節の底屈"
+                },
+                "前脛骨筋": {
+                    origin: "脛骨外側面近位1/2、骨間膜",
+                    insertion: "内側楔状骨、第1中足骨底足底面",
+                    nerve: "深腓骨神経（L4〜L5）",
+                    action: "足関節の背屈、足の内がえし"
+                },
+                "後脛骨筋": {
+                    origin: "脛骨・腓骨後面、骨間膜",
+                    insertion: "舟状骨粗面、楔状骨、第2〜4中足骨底",
+                    nerve: "脛骨神経（L4〜S1）",
+                    action: "足関節の底屈、足の内がえし、縦アーチの保持"
+                },
+                "長腓骨筋": {
+                    origin: "腓骨頭・外側面近位2/3",
+                    insertion: "内側楔状骨、第1中足骨底足底面",
+                    nerve: "浅腓骨神経（L5〜S1）",
+                    action: "足関節の底屈、足の外がえし、横アーチの保持"
+                }
+            }
+        }
+    ];
+
+    const muscleData = {};
+    muscleGroups.forEach(g => {
+        Object.entries(g.items).forEach(([name, info]) => {
+            muscleData[name] = { ...info, group: g.group };
+        });
+    });
+
     const modes = {
         rom: {
-            title: "関節可動域（ROM）",
+            title: "関節可動域（ROM）一覧",
             data: romData,
             fields: [["関節可動域", "rom"], ["基本軸", "base"], ["移動軸", "move"]]
         },
         mmt: {
-            title: "徒手筋力検査（MMT）",
+            title: "徒手筋力検査（MMT）一覧",
             data: mmtData,
             fields: [["主動作筋", "muscle"], ["メモ", "memo"]]
+        },
+        muscle: {
+            title: "筋肉一覧",
+            data: muscleData,
+            fields: [["部位", "group"], ["起始", "origin"], ["停止", "insertion"], ["支配神経", "nerve"], ["作用", "action"]]
         }
     };
 
-    // 形態測定のお題（point があるもの）で使う表示項目
     const measureFields = [["測定点", "point"], ["肢位", "posture"], ["注意点", "note"]];
 
     let currentMode = "rom";
-    let remainingItems = Object.keys(modes[currentMode].data);
+    let lotteryTarget = "rom";
+    let remainingItems = Object.keys(modes[lotteryTarget].data);
     let currentItem = "";
-    let memoOpen = false; // 詳細を開いている状態かどうか
+    let memoOpen = false;
 
-    // 今のモードに入っているお題を一覧に表示する（タップで詳細を開ける）
     function renderList() {
-        const names = Object.keys(modes[currentMode].data);
-        document.getElementById("listSummary").textContent = `入っているお題の一覧（${names.length}件）`;
         const ul = document.getElementById("listItems");
         ul.textContent = "";
-        names.forEach(name => {
-            const li = document.createElement("li");
-            li.textContent = name;
-            li.onclick = () => openFromList(name);
-            ul.appendChild(li);
-        });
+
+        const dataMode = currentMode === "lottery" ? lotteryTarget : currentMode;
+
+        if (dataMode === "muscle") {
+            const total = Object.keys(muscleData).length;
+            document.getElementById("listHeader").textContent = `筋肉の一覧（${total}件・起始／停止／支配神経／作用）`;
+
+            muscleGroups.forEach(g => {
+                const groupLi = document.createElement("li");
+                groupLi.className = "group-title";
+                groupLi.textContent = g.group;
+                ul.appendChild(groupLi);
+
+                Object.entries(g.items).forEach(([name, info]) => {
+                    const li = document.createElement("li");
+                    li.className = "muscle-row";
+                    li.dataset.name = name;
+                    li.onclick = () => openFromList(name);
+
+                    const nameSpan = document.createElement("span");
+                    nameSpan.className = "muscle-name";
+                    nameSpan.textContent = name;
+
+                    const metaSpan = document.createElement("span");
+                    metaSpan.className = "muscle-meta";
+                    metaSpan.textContent = `起: ${info.origin} / 停: ${info.insertion} / 神: ${info.nerve} / 作: ${info.action}`;
+
+                    li.appendChild(nameSpan);
+                    li.appendChild(metaSpan);
+                    ul.appendChild(li);
+                });
+            });
+        } else {
+            const names = Object.keys(modes[dataMode].data);
+            const label = dataMode === "rom" ? "ROM" : "MMT";
+            document.getElementById("listHeader").textContent = `${label}お題の一覧（${names.length}件）`;
+
+            names.forEach(name => {
+                const li = document.createElement("li");
+                li.className = "plain-row";
+                li.dataset.name = name;
+                li.textContent = name;
+                li.onclick = () => openFromList(name);
+                ul.appendChild(li);
+            });
+        }
+
         highlightListItem();
     }
 
-    // 一覧で今のお題に色をつける
     function highlightListItem() {
-        document.querySelectorAll("#listItems li").forEach(li => {
-            li.classList.toggle("selected", li.textContent === currentItem);
+        document.querySelectorAll("#listItems li[data-name]").forEach(li => {
+            li.classList.toggle("selected", li.dataset.name === currentItem);
         });
     }
 
-    // 一覧からお題を選んで詳細を開く（くじの残りには影響しない）
     function openFromList(name) {
         currentItem = name;
-        document.getElementById("result").textContent = name;
         memoOpen = true;
-        showMemo();
+        showMemo(currentMode === "lottery" ? lotteryTarget : currentMode);
         highlightListItem();
-        document.getElementById("memoBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
-    // 抽選のあと、「開いたままにする」がONで詳細が開いていれば、新しいお題の詳細を表示する
-    function refreshMemo() {
-        const keep = document.getElementById("keepOpenCheck").checked;
-        if (keep && memoOpen && currentItem) {
-            showMemo();
+    function closeMemo() {
+        currentItem = "";
+        memoOpen = false;
+        document.getElementById("memoBox").style.display = "none";
+        highlightListItem();
+    }
+
+    function setMode(mode) {
+        if (mode === currentMode) return;
+        currentMode = mode;
+
+        document.getElementById("btnRom").classList.toggle("active", mode === "rom");
+        document.getElementById("btnMmt").classList.toggle("active", mode === "mmt");
+        document.getElementById("btnMuscle").classList.toggle("active", mode === "muscle");
+        document.getElementById("btnLottery").classList.toggle("active", mode === "lottery");
+
+        const isLottery = mode === "lottery";
+        document.getElementById("lotteryPanel").style.display = isLottery ? "block" : "none";
+
+        if (isLottery) {
+            document.getElementById("title").textContent = `くじ（${lotteryTarget.toUpperCase()}）`;
+            resetLotteryDisplay();
+        } else {
+            document.getElementById("title").textContent = modes[mode].title;
+            currentItem = "";
+            memoOpen = false;
+            document.getElementById("memoBox").style.display = "none";
+        }
+
+        renderList();
+    }
+
+    function setLotteryTarget(target) {
+        lotteryTarget = target;
+        document.getElementById("targetRom").classList.toggle("active", target === "rom");
+        document.getElementById("targetMmt").classList.toggle("active", target === "mmt");
+        document.getElementById("title").textContent = `くじ（${target.toUpperCase()}）`;
+        resetLotteryPool();
+        resetLotteryDisplay();
+        renderList();
+    }
+
+    function resetLotteryPool() {
+        remainingItems = Object.keys(modes[lotteryTarget].data);
+    }
+
+    function resetLotteryDisplay() {
+        if (!document.getElementById("keepOpenCheck").checked) {
+            memoOpen = false;
+            document.getElementById("memoBox").style.display = "none";
+        }
+        currentItem = "";
+        document.getElementById("result").textContent = "？";
+    }
+
+    function drawLottery() {
+        const items = Object.keys(modes[lotteryTarget].data);
+        if (items.length === 0) return;
+
+        const isNoDuplicate = document.getElementById("noDuplicateCheck").checked;
+        if (!isNoDuplicate) {
+            currentItem = items[Math.floor(Math.random() * items.length)];
+            document.getElementById("result").textContent = currentItem;
+            remainingItems = [...items];
+        } else {
+            if (remainingItems.length === 0) {
+                alert("すべてのお題を引ききりました！リセットして最初から始めます。");
+                remainingItems = [...items];
+            }
+            const idx = Math.floor(Math.random() * remainingItems.length);
+            currentItem = remainingItems[idx];
+            remainingItems.splice(idx, 1);
+            document.getElementById("result").textContent = `${currentItem} (残り${remainingItems.length})`;
+        }
+
+        highlightListItem();
+
+        if (document.getElementById("keepOpenCheck").checked && memoOpen) {
+            showMemo(lotteryTarget);
         } else {
             document.getElementById("memoBox").style.display = "none";
             memoOpen = false;
         }
     }
 
-    function resetDisplay() {
-        if (!document.getElementById("keepOpenCheck").checked) memoOpen = false;
-        currentItem = "";
-        remainingItems = Object.keys(modes[currentMode].data);
-        document.getElementById("result").textContent = "？";
-        document.getElementById("memoBox").style.display = "none";
-    }
-
-    function setMode(mode) {
-        if (mode === currentMode) return;
-        currentMode = mode;
-        document.getElementById("title").textContent = modes[mode].title;
-        document.getElementById("btnRom").classList.toggle("active", mode === "rom");
-        document.getElementById("btnMmt").classList.toggle("active", mode === "mmt");
-        resetDisplay();
-        renderList();
-    }
-
-    // 1回押すごとに1つだけお題を引く
-    function drawLottery() {
-        drawOnce();
-        refreshMemo();
-        highlightListItem();
-    }
-
-    function drawOnce() {
-        document.getElementById("memoBox").style.display = "none";
-
-        const items = Object.keys(modes[currentMode].data);
-        if (items.length === 0) {
-            currentItem = "";
-            document.getElementById("result").textContent = "項目がありません";
-            return;
-        }
-
-        const isNoDuplicate = document.getElementById("noDuplicateCheck").checked;
-
-        if (!isNoDuplicate) {
-            currentItem = items[Math.floor(Math.random() * items.length)];
-            document.getElementById("result").textContent = currentItem;
-            remainingItems = [...items];
-            return;
-        }
-
-        if (remainingItems.length === 0) {
-            alert("すべてのお題を引ききりました！リセットして最初から始めます。");
-            remainingItems = [...items];
-        }
-
-        const randomIndex = Math.floor(Math.random() * remainingItems.length);
-        currentItem = remainingItems[randomIndex];
-        remainingItems.splice(randomIndex, 1);
-
-        document.getElementById("result").textContent = `${currentItem} (残り${remainingItems.length})`;
-    }
-
-    // 結果ボックスをタップで詳細の表示/非表示
-    function toggleMemo() {
+    function toggleLotteryMemo() {
         if (!currentItem) return;
-
         const memoBox = document.getElementById("memoBox");
         if (memoBox.style.display === "block") {
             memoBox.style.display = "none";
             memoOpen = false;
-            return;
+        } else {
+            memoOpen = true;
+            showMemo(lotteryTarget);
         }
-
-        memoOpen = true;
-        showMemo();
     }
 
-    // 今のお題の詳細を表示する
-    function showMemo() {
+    function showMemo(dataMode) {
         const memoBox = document.getElementById("memoBox");
-        const mode = modes[currentMode];
-        const data = mode.data[currentItem];
+        const mode = modes[dataMode];
+        const data = mode && mode.data[currentItem];
+        if (!data) return;
+
         document.getElementById("memoName").textContent = currentItem;
 
         const body = document.getElementById("memoBody");
         body.textContent = "";
-        const fields = data.point ? measureFields : mode.fields;
+        const fields = (dataMode === "rom" && data.point) ? measureFields : mode.fields;
         fields.forEach(([label, key]) => {
             const row = document.createElement("div");
             const strong = document.createElement("strong");
