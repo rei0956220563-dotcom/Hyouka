@@ -63,7 +63,7 @@
             color: white;
         }
         /* ROMの下に表示するクイズへのリンク */
-        #romQuizLinkWrap, #mmtQuizLinkWrap {
+        #romQuizLinkWrap, #mmtQuizLinkWrap, #muscleQuizLinkWrap {
             text-align: left;
             margin-bottom: 16px;
         }
@@ -84,7 +84,7 @@
             background: #e1f0ff;
         }
         /* ROM角度クイズパネル */
-        #romQuizPanel, #mmtQuizPanel {
+        #romQuizPanel, #mmtQuizPanel, #muscleQuizPanel {
             display: none;
             text-align: left;
             border: 1px solid #cce3ff;
@@ -437,6 +437,73 @@
         .quiz-order-row { text-align: center; }
         .quiz-order-row .lottery-target-switch { margin-bottom: 12px; }
         .quiz-note { font-size: 0.78rem; color: #666; text-align: center; margin-bottom: 12px; }
+        /* 主動作筋チップ＆起始停止ポップアップ */
+        .muscle-chip {
+            display: inline-block;
+            margin: 2px 6px 2px 0;
+            padding: 2px 11px;
+            border: 1px solid #28a745;
+            border-radius: 14px;
+            background: #f0fff4;
+            color: #1e7e34;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .muscle-chip:hover { background: #d6f5de; }
+        .chip-hint { font-size: 0.75rem; color: #777; margin-left: 4px; }
+        #muscleModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            background: rgba(0,0,0,0.4);
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        #muscleModalBox {
+            background: #fff;
+            border-radius: 10px;
+            border-top: 5px solid #28a745;
+            max-width: 480px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 16px 18px;
+            box-sizing: border-box;
+            text-align: left;
+            font-size: 0.92rem;
+            line-height: 1.7;
+            color: #333;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+        }
+        .mm-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .mm-title { font-weight: bold; font-size: 1.1rem; color: #28a745; }
+        .mm-section + .mm-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #ccc; }
+        .mm-section-name { font-weight: bold; color: #1e7e34; margin-bottom: 2px; }
+        /* 筋肉クイズ */
+        .mq-field { margin-bottom: 12px; }
+        .mq-label { font-weight: bold; color: #333; margin-bottom: 4px; font-size: 0.92rem; }
+        .mq-input {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 1rem;
+            border: 2px solid #b8d4f5;
+            border-radius: 6px;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .mq-input:focus { border-color: #007bff; }
+        .mq-result { display: none; margin-top: 4px; padding: 6px 10px; border-radius: 5px; font-size: 0.88rem; line-height: 1.55; }
+        .mq-result.ok { display: block; background: #e8f7ed; border-left: 4px solid #28a745; color: #1e5f30; }
+        .mq-result.ng { display: block; background: #fdecec; border-left: 4px solid #dc3545; color: #842029; }
+        #muscleQuizCheckBtn { background: #28a745; color: white; }
+        #muscleQuizCheckBtn:hover { background: #218838; }
+        #muscleQuizNextBtn { background: #007bff; color: white; }
+        #muscleQuizNextBtn:hover { background: #0056b3; }
+        #muscleQuizSummary { display: none; margin-top: 12px; font-weight: bold; text-align: center; }
     </style>
 </head>
 <body>
@@ -476,7 +543,7 @@
         </div>
 
         <div class="quiz-input-row">
-            <input type="number" id="quizAnswerInput" inputmode="numeric" placeholder="例: 180" onkeydown="if(event.key==='Enter'){handleQuizEnter();}">
+            <input type="text" id="quizAnswerInput" inputmode="numeric" autocomplete="off" placeholder="例: 180" onkeydown="if(event.key==='Enter'){handleQuizEnter();}">
             <span class="quiz-unit">°</span>
         </div>
 
@@ -525,10 +592,59 @@
         <div id="mmtQuizFeedback"></div>
     </div>
 
+    <!-- 筋肉タブの下に出るリンク -->
+    <div id="muscleQuizLinkWrap" style="display:none;">
+        <a href="#muscle-quiz" class="quiz-link" onclick="openMuscleQuiz(event)">▶ 筋肉クイズ（起始・停止・支配神経を入力）</a>
+    </div>
+
+    <!-- 筋肉クイズパネル -->
+    <div id="muscleQuizPanel">
+        <div class="quiz-top-bar">
+            <span id="muscleQuizScore">正解: 0 / 0（残り: 0）</span>
+            <span class="quiz-back-link" onclick="closeMuscleQuiz()">一覧に戻る</span>
+        </div>
+
+        <div class="quiz-order-row">
+            <div class="lottery-target-switch">
+                <button class="target-btn active" id="muscleOrderRandom" onclick="setMuscleQuizOrder('random')">ランダム</button>
+                <button class="target-btn" id="muscleOrderSeq" onclick="setMuscleQuizOrder('seq')">順番通り</button>
+            </div>
+        </div>
+
+        <div class="quiz-question-box">
+            <div class="quiz-question-label">この筋肉の起始・停止・支配神経は？</div>
+            <div class="quiz-question-name" id="muscleQuizQuestionName">-</div>
+        </div>
+        <div class="quiz-note">各欄、答えのキーワードが1つ入っていれば正解（例：起始「腸骨稜」）。全欄OKで1問正解</div>
+
+        <div class="mq-field">
+            <div class="mq-label">起始</div>
+            <input type="text" class="mq-input" id="mqOrigin" autocomplete="off" onkeydown="handleMuscleQuizKey(event,0)">
+            <div class="mq-result" id="mqOriginResult"></div>
+        </div>
+        <div class="mq-field">
+            <div class="mq-label">停止</div>
+            <input type="text" class="mq-input" id="mqInsertion" autocomplete="off" onkeydown="handleMuscleQuizKey(event,1)">
+            <div class="mq-result" id="mqInsertionResult"></div>
+        </div>
+        <div class="mq-field">
+            <div class="mq-label">支配神経</div>
+            <input type="text" class="mq-input" id="mqNerve" autocomplete="off" onkeydown="handleMuscleQuizKey(event,2)">
+            <div class="mq-result" id="mqNerveResult"></div>
+        </div>
+
+        <div class="quiz-btn-row">
+            <button class="quiz-btn" id="muscleQuizCheckBtn" onclick="checkMuscleQuizAnswer()">判定する</button>
+            <button class="quiz-btn" id="muscleQuizNextBtn" onclick="nextMuscleQuizQuestion()">次の問題へ</button>
+        </div>
+        <div id="muscleQuizSummary"></div>
+    </div>
+
     <div id="lotteryPanel">
         <div class="lottery-target-switch">
             <button class="target-btn active" id="targetRom" onclick="setLotteryTarget('rom')">ROMくじ</button>
             <button class="target-btn" id="targetMmt" onclick="setLotteryTarget('mmt')">MMTくじ</button>
+            <button class="target-btn" id="targetMuscle" onclick="setLotteryTarget('muscle')">筋肉くじ</button>
         </div>
 
         <div id="result" onclick="toggleLotteryMemo()">？</div>
@@ -550,6 +666,16 @@
     <div id="listBox">
         <div class="list-header" id="listHeader">入っているお題の一覧</div>
         <ul id="listItems"></ul>
+    </div>
+</div>
+
+<div id="muscleModal" onclick="if(event.target===this)closeMuscleModal()">
+    <div id="muscleModalBox">
+        <div class="mm-head">
+            <div class="mm-title" id="muscleModalTitle">筋肉名</div>
+            <button class="memo-close" onclick="closeMuscleModal()">閉じる</button>
+        </div>
+        <div id="muscleModalBody"></div>
     </div>
 </div>
 
@@ -1033,6 +1159,7 @@
 
     let currentMode = "rom";
     let lotteryTarget = "rom";
+    const lotteryLabel = { rom: "ROM", mmt: "MMT", muscle: "筋肉" };
     let remainingItems = Object.keys(modes[lotteryTarget].data);
     let currentItem = "";
     let memoOpen = false;
@@ -1142,10 +1269,11 @@
             return;
         }
 
-        const userVal = Number(raw);
         const correctStr = romData[romQuizCurrentName].rom; // 例: "180°"
         const correctVal = parseInt(correctStr, 10);
-        const isCorrect = userVal === correctVal;
+        // 入力の中に正解の数字が含まれていればOK（例: "180", "180°", "180度"）
+        const nums = (raw.normalize("NFKC").match(/\d+/g) || []).map(Number);
+        const isCorrect = nums.includes(correctVal);
 
         romQuizAnswered = true;
         romQuizTotalCount += 1;
@@ -1186,6 +1314,14 @@
     let mmtQuizTotalCount = 0;
 
     // 表記ゆれを吸収（全角半角・ひらがな/カタカナ・括弧・「筋」「線維」・空白）
+    // 部分一致判定用：括弧・区切り・空白・「線維」を除き、かな→カタカナに統一（「筋」は残す）
+    function looseFull(s) {
+        return s.normalize("NFKC")
+            .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+            .replace(/[()\s、,\/・]/g, "")
+            .replace(/線維/g, "");
+    }
+
     function normMuscle(s) {
         return s.normalize("NFKC")
             .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
@@ -1261,10 +1397,21 @@
         const expKeys = expected.map(normMuscle);
         const userItems = raw.normalize("NFKC").split(/[、,\/\s]+/).filter(Boolean);
         const userKeys = userItems.map(normMuscle);
+        const userFull = looseFull(raw);
 
-        const missing = expected.filter((e, i) => !userKeys.includes(expKeys[i]));
-        const extra = userItems.filter((u, i) => !expKeys.includes(userKeys[i]));
-        const isCorrect = missing.length === 0 && extra.length === 0;
+        // 入力のどこかに正解の筋肉名が含まれていればOK（「～です」・「、」なし・順不同でもOK）
+        const hit = (name, i) =>
+            userKeys.includes(expKeys[i]) ||
+            userFull.includes(looseFull(name)) ||
+            (() => {
+                const ks = resolveMuscles(name);
+                return ks.length > 1 && ks.every(k => userFull.includes(looseFull(k)));
+            })();
+        const missing = expected.filter((e, i) => !hit(e, i));
+        // どの正解にも当たらない入力は「余分」として表示（正解判定には影響させない）
+        const validFulls = expected.flatMap(e => [looseFull(e), ...resolveMuscles(e).map(looseFull)]);
+        const extra = userItems.filter(u => !(expKeys.includes(normMuscle(u)) || validFulls.some(v => looseFull(u).includes(v))));
+        const isCorrect = missing.length === 0;
 
         mmtQuizAnswered = true;
         mmtQuizTotalCount += 1;
@@ -1281,10 +1428,10 @@
             : `❌ 不正解（正解は ${data.muscle}）`;
         fb.appendChild(title);
 
-        if (!isCorrect) {
+        if (!isCorrect || extra.length) {
             const parts = [];
             if (missing.length) parts.push(`足りない: ${missing.join("、")}`);
-            if (extra.length) parts.push(`違う／余分: ${extra.join("、")}`);
+            if (extra.length) parts.push(`違う／余分: ${extra.join("、")}${isCorrect ? "（正解扱い）" : ""}`);
             const diff = document.createElement("div");
             diff.textContent = parts.join(" ／ ");
             fb.appendChild(diff);
@@ -1305,6 +1452,149 @@
             nextMmtQuizQuestion();
         } else {
             checkMmtQuizAnswer();
+        }
+    }
+
+    // ===== 筋肉クイズ（起始・停止・支配神経）=====
+    const muscleQuizAllNames = Object.keys(muscleData);
+    let muscleQuizOrder = "random";
+    let muscleQuizPool = [];
+    let muscleQuizCurrentName = "";
+    let muscleQuizAnswered = false;
+    let muscleQuizCorrectCount = 0;
+    let muscleQuizTotalCount = 0;
+    const muscleQuizFields = [["起始", "origin", "mqOrigin"], ["停止", "insertion", "mqInsertion"], ["支配神経", "nerve", "mqNerve"]];
+
+    // 比較用に表記を揃える（全角半角・かな/カタカナ・チルダ・空白）
+    function normText(s) {
+        return s.normalize("NFKC")
+            .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+            .replace(/[～〜]/g, "~")
+            .replace(/\s/g, "")
+            .toLowerCase();
+    }
+
+    // 区分ラベルや汎用語はキーワードとして数えない
+    const ANSWER_STOP = new Set(["長頭","短頭","外側頭","内側頭","上部","中部","下部","前部","後部","上中部","内転筋部","ハムストリング部","鎖骨部","胸肋部","外唇","内唇","外側","内側","前面","後面","外面","内面","上方","下方","近位","遠位","周囲","いずれも"]);
+
+    // 正解文からキーワード（1単語）を取り出す
+    function answerTokens(text) {
+        const base = text.replace(/〔[^〕]*〕/g, "").normalize("NFKC").replace(/\([^)]*\)/g, "");
+        const prim = base.split(/[、,。;:・\s→]+/).map(s => s.trim()).filter(Boolean);
+        const set = new Set();
+        prim.forEach(p => {
+            if (p.length >= 2 && !ANSWER_STOP.has(p)) set.add(p);
+            p.split(/を経て|を介して|を介する|を経る|から|まで|および|ならびに|または|[のとでにをが]/).forEach(q => {
+                if (q.length >= 3 && !ANSWER_STOP.has(q)) set.add(q);
+            });
+        });
+        return [...set].map(normText);
+    }
+
+    // キーワードが1つでも入っていればOK（3文字以上なら、キーワードの一部だけでもOK）
+    function judgeLoose(user, answer) {
+        const u = normText(user);
+        if (!u) return false;
+        return answerTokens(answer).some(t => u.includes(t) || (u.length >= 3 && t.includes(u)));
+    }
+
+    function openMuscleQuiz(event) {
+        if (event) event.preventDefault();
+        if (currentMode !== "muscle") setMode("muscle");
+        document.getElementById("muscleQuizLinkWrap").style.display = "none";
+        document.getElementById("muscleQuizPanel").style.display = "block";
+        document.getElementById("title").textContent = "筋肉クイズ";
+        document.getElementById("memoBox").style.display = "none";
+        memoOpen = false;
+
+        if (muscleQuizPool.length === 0 && !muscleQuizCurrentName) {
+            muscleQuizPool = buildQuizPool(muscleQuizAllNames, muscleQuizOrder);
+            muscleQuizCorrectCount = 0;
+            muscleQuizTotalCount = 0;
+            nextMuscleQuizQuestion();
+        } else {
+            updateMuscleQuizScore();
+            document.getElementById("mqOrigin").focus();
+        }
+    }
+
+    function closeMuscleQuiz() {
+        document.getElementById("muscleQuizPanel").style.display = "none";
+        if (currentMode === "muscle") {
+            document.getElementById("muscleQuizLinkWrap").style.display = "block";
+            document.getElementById("title").textContent = modes.muscle.title;
+        }
+    }
+
+    function setMuscleQuizOrder(order) {
+        muscleQuizOrder = order;
+        document.getElementById("muscleOrderRandom").classList.toggle("active", order === "random");
+        document.getElementById("muscleOrderSeq").classList.toggle("active", order === "seq");
+        muscleQuizPool = buildQuizPool(muscleQuizAllNames, muscleQuizOrder);
+        muscleQuizCorrectCount = 0;
+        muscleQuizTotalCount = 0;
+        nextMuscleQuizQuestion();
+    }
+
+    function updateMuscleQuizScore() {
+        document.getElementById("muscleQuizScore").textContent =
+            `正解: ${muscleQuizCorrectCount} / ${muscleQuizTotalCount}（残り: ${muscleQuizPool.length}）`;
+    }
+
+    function nextMuscleQuizQuestion() {
+        if (muscleQuizPool.length === 0) {
+            muscleQuizPool = buildQuizPool(muscleQuizAllNames, muscleQuizOrder);
+        }
+        muscleQuizCurrentName = muscleQuizPool.pop();
+        muscleQuizAnswered = false;
+        document.getElementById("muscleQuizQuestionName").textContent = muscleQuizCurrentName;
+        muscleQuizFields.forEach(([label, key, id]) => {
+            document.getElementById(id).value = "";
+            const res = document.getElementById(id + "Result");
+            res.className = "mq-result";
+            res.textContent = "";
+        });
+        const sum = document.getElementById("muscleQuizSummary");
+        sum.style.display = "none";
+        sum.textContent = "";
+        document.getElementById("mqOrigin").focus();
+        updateMuscleQuizScore();
+    }
+
+    function checkMuscleQuizAnswer() {
+        if (!muscleQuizCurrentName || muscleQuizAnswered) return;
+        const values = muscleQuizFields.map(([l, k, id]) => document.getElementById(id).value.trim());
+        if (values.every(v => v === "")) {
+            document.getElementById("mqOrigin").focus();
+            return;
+        }
+        const info = muscleData[muscleQuizCurrentName];
+        let allOk = true;
+        muscleQuizFields.forEach(([label, key, id], i) => {
+            const ok = judgeLoose(values[i], info[key]);
+            if (!ok) allOk = false;
+            const res = document.getElementById(id + "Result");
+            res.className = "mq-result " + (ok ? "ok" : "ng");
+            res.textContent = (ok ? "⭕ " : "❌ 正解：") + info[key];
+        });
+        muscleQuizAnswered = true;
+        muscleQuizTotalCount += 1;
+        if (allOk) muscleQuizCorrectCount += 1;
+        const sum = document.getElementById("muscleQuizSummary");
+        sum.style.display = "block";
+        sum.style.color = allOk ? "#1e5f30" : "#842029";
+        sum.textContent = allOk ? "⭕ 全部正解！" : "❌ 惜しい！赤い欄を確認しよう";
+        updateMuscleQuizScore();
+    }
+
+    function handleMuscleQuizKey(event, index) {
+        if (event.key !== "Enter" || event.isComposing) return;
+        if (muscleQuizAnswered) {
+            nextMuscleQuizQuestion();
+        } else if (index < muscleQuizFields.length - 1) {
+            document.getElementById(muscleQuizFields[index + 1][2]).focus();
+        } else {
+            checkMuscleQuizAnswer();
         }
     }
 
@@ -1396,9 +1686,11 @@
         document.getElementById("romQuizPanel").style.display = "none";
         document.getElementById("mmtQuizLinkWrap").style.display = mode === "mmt" ? "block" : "none";
         document.getElementById("mmtQuizPanel").style.display = "none";
+        document.getElementById("muscleQuizLinkWrap").style.display = mode === "muscle" ? "block" : "none";
+        document.getElementById("muscleQuizPanel").style.display = "none";
 
         if (isLottery) {
-            document.getElementById("title").textContent = `くじ（${lotteryTarget.toUpperCase()}）`;
+            document.getElementById("title").textContent = `くじ（${lotteryLabel[lotteryTarget]}）`;
             resetLotteryDisplay();
         } else {
             document.getElementById("title").textContent = modes[mode].title;
@@ -1414,7 +1706,8 @@
         lotteryTarget = target;
         document.getElementById("targetRom").classList.toggle("active", target === "rom");
         document.getElementById("targetMmt").classList.toggle("active", target === "mmt");
-        document.getElementById("title").textContent = `くじ（${target.toUpperCase()}）`;
+        document.getElementById("targetMuscle").classList.toggle("active", target === "muscle");
+        document.getElementById("title").textContent = `くじ（${lotteryLabel[target]}）`;
         resetLotteryPool();
         resetLotteryDisplay();
         renderList();
@@ -1475,6 +1768,61 @@
         }
     }
 
+    // ===== MMTの主動作筋 → 筋肉データ（起始・停止・神経）の対応 =====
+    const muscleAlias = { "上腕二頭筋両頭": "上腕二頭筋" };
+    function normKey(s) {
+        return s.normalize("NFKC").replace(/[()\s線維]/g, "");
+    }
+    function resolveMuscles(name) {
+        if (muscleAlias[name]) name = muscleAlias[name];
+        const keys = Object.keys(muscleData);
+        const find = n => keys.find(k => k === n) || keys.find(k => normKey(k) === normKey(n));
+        const direct = find(name);
+        if (direct) return [direct];
+        // 例: 僧帽筋(中部・下部線維) → 僧帽筋中部, 僧帽筋下部
+        const m = name.normalize("NFKC").match(/^(.+?)\((.+)\)$/);
+        if (m) {
+            const found = m[2].replace(/線維/g, "").split("・").map(p => find(m[1] + p)).filter(Boolean);
+            if (found.length) return found;
+        }
+        return [];
+    }
+
+    function openMuscleModal(name) {
+        const keys = resolveMuscles(name);
+        document.getElementById("muscleModalTitle").textContent = name;
+        const body = document.getElementById("muscleModalBody");
+        body.textContent = "";
+        if (keys.length === 0) {
+            body.textContent = "この筋肉のデータはまだありません。";
+        }
+        keys.forEach(k => {
+            const info = muscleData[k];
+            const sec = document.createElement("div");
+            sec.className = "mm-section";
+            if (keys.length > 1 || k !== name) {
+                const nm = document.createElement("div");
+                nm.className = "mm-section-name";
+                nm.textContent = k;
+                sec.appendChild(nm);
+            }
+            [["起始", "origin"], ["停止", "insertion"], ["支配神経", "nerve"]].forEach(([label, key]) => {
+                const row = document.createElement("div");
+                const strong = document.createElement("strong");
+                strong.textContent = `【${label}】`;
+                row.appendChild(strong);
+                row.appendChild(document.createTextNode(" " + (info[key] || "-")));
+                sec.appendChild(row);
+            });
+            body.appendChild(sec);
+        });
+        document.getElementById("muscleModal").style.display = "flex";
+    }
+
+    function closeMuscleModal() {
+        document.getElementById("muscleModal").style.display = "none";
+    }
+
     function showMemo(dataMode) {
         const memoBox = document.getElementById("memoBox");
         const mode = modes[dataMode];
@@ -1491,7 +1839,23 @@
             const strong = document.createElement("strong");
             strong.textContent = `【${label}】`;
             row.appendChild(strong);
-            row.appendChild(document.createTextNode(" " + (data[key] || "-")));
+            if (dataMode === "mmt" && key === "muscle") {
+                // 主動作筋は1つずつタップできるチップにする
+                String(data[key] || "").split("、").forEach(mName => {
+                    const chip = document.createElement("span");
+                    chip.className = "muscle-chip";
+                    chip.textContent = mName;
+                    chip.onclick = () => openMuscleModal(mName);
+                    row.appendChild(document.createTextNode(" "));
+                    row.appendChild(chip);
+                });
+                const hint = document.createElement("span");
+                hint.className = "chip-hint";
+                hint.textContent = "（タップで起始・停止・神経）";
+                row.appendChild(hint);
+            } else {
+                row.appendChild(document.createTextNode(" " + (data[key] || "-")));
+            }
             body.appendChild(row);
         });
 
