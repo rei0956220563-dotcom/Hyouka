@@ -594,7 +594,7 @@
 
     <!-- 筋肉タブの下に出るリンク -->
     <div id="muscleQuizLinkWrap" style="display:none;">
-        <a href="#muscle-quiz" class="quiz-link" onclick="openMuscleQuiz(event)">▶ 筋肉クイズ（起始・停止・支配神経を入力）</a>
+        <a href="#muscle-quiz" class="quiz-link" onclick="openMuscleQuiz(event)">▶ 筋肉クイズ（起始・停止・支配神経・作用を入力）</a>
     </div>
 
     <!-- 筋肉クイズパネル -->
@@ -612,7 +612,7 @@
         </div>
 
         <div class="quiz-question-box">
-            <div class="quiz-question-label">この筋肉の起始・停止・支配神経は？</div>
+            <div class="quiz-question-label">この筋肉の起始・停止・支配神経・作用は？</div>
             <div class="quiz-question-name" id="muscleQuizQuestionName">-</div>
         </div>
         <div class="quiz-note">各欄、答えのキーワードが1つ入っていれば正解（例：起始「腸骨稜」）。全欄OKで1問正解</div>
@@ -631,6 +631,11 @@
             <div class="mq-label">支配神経</div>
             <input type="text" class="mq-input" id="mqNerve" autocomplete="off" onkeydown="handleMuscleQuizKey(event,2)">
             <div class="mq-result" id="mqNerveResult"></div>
+        </div>
+        <div class="mq-field">
+            <div class="mq-label">作用</div>
+            <input type="text" class="mq-input" id="mqAction" autocomplete="off" onkeydown="handleMuscleQuizKey(event,3)">
+            <div class="mq-result" id="mqActionResult"></div>
         </div>
 
         <div class="quiz-btn-row">
@@ -1527,7 +1532,7 @@
     let muscleQuizAnswered = false;
     let muscleQuizCorrectCount = 0;
     let muscleQuizTotalCount = 0;
-    const muscleQuizFields = [["起始", "origin", "mqOrigin"], ["停止", "insertion", "mqInsertion"], ["支配神経", "nerve", "mqNerve"]];
+    const muscleQuizFields = [["起始", "origin", "mqOrigin"], ["停止", "insertion", "mqInsertion"], ["支配神経", "nerve", "mqNerve"], ["作用", "action", "mqAction"]];
 
     // 比較用に表記を揃える（全角半角・かな/カタカナ・チルダ・空白）
     function normText(s) {
