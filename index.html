@@ -63,7 +63,7 @@
             color: white;
         }
         /* ROMの下に表示するクイズへのリンク */
-        #romQuizLinkWrap {
+        #romQuizLinkWrap, #mmtQuizLinkWrap {
             text-align: left;
             margin-bottom: 16px;
         }
@@ -84,7 +84,7 @@
             background: #e1f0ff;
         }
         /* ROM角度クイズパネル */
-        #romQuizPanel {
+        #romQuizPanel, #mmtQuizPanel {
             display: none;
             text-align: left;
             border: 1px solid #cce3ff;
@@ -407,6 +407,36 @@
             from { opacity: 0; transform: translate(-50%, 12px); }
             to { opacity: 1; transform: translate(-50%, 0); }
         }
+        /* MMT 主動作筋クイズ */
+        #mmtQuizAnswerInput {
+            width: 100%;
+            max-width: 380px;
+            padding: 10px 12px;
+            font-size: 1.05rem;
+            text-align: center;
+            border: 2px solid #b8d4f5;
+            border-radius: 6px;
+            outline: none;
+            box-sizing: border-box;
+        }
+        #mmtQuizAnswerInput:focus { border-color: #007bff; }
+        #mmtQuizCheckBtn { background: #28a745; color: white; }
+        #mmtQuizCheckBtn:hover { background: #218838; }
+        #mmtQuizNextBtn { background: #007bff; color: white; }
+        #mmtQuizNextBtn:hover { background: #0056b3; }
+        #mmtQuizFeedback {
+            display: none;
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+        #mmtQuizFeedback.correct { display: block; background: #e8f7ed; border-left: 4px solid #28a745; color: #1e5f30; }
+        #mmtQuizFeedback.wrong { display: block; background: #fdecec; border-left: 4px solid #dc3545; color: #842029; }
+        .quiz-order-row { text-align: center; }
+        .quiz-order-row .lottery-target-switch { margin-bottom: 12px; }
+        .quiz-note { font-size: 0.78rem; color: #666; text-align: center; margin-bottom: 12px; }
     </style>
 </head>
 <body>
@@ -433,6 +463,13 @@
             <span class="quiz-back-link" onclick="closeRomQuiz()">一覧に戻る</span>
         </div>
 
+        <div class="quiz-order-row">
+            <div class="lottery-target-switch">
+                <button class="target-btn active" id="romOrderRandom" onclick="setRomQuizOrder('random')">ランダム</button>
+                <button class="target-btn" id="romOrderSeq" onclick="setRomQuizOrder('seq')">順番通り</button>
+            </div>
+        </div>
+
         <div class="quiz-question-box">
             <div class="quiz-question-label">このROMの参考可動域は何度？</div>
             <div class="quiz-question-name" id="quizQuestionName">-</div>
@@ -449,6 +486,43 @@
         </div>
 
         <div id="quizFeedback"></div>
+    </div>
+
+    <!-- MMTタブの下に出るリンク -->
+    <div id="mmtQuizLinkWrap" style="display:none;">
+        <a href="#mmt-quiz" class="quiz-link" onclick="openMmtQuiz(event)">▶ MMT主動作筋クイズ（ランダム出題・入力判定）</a>
+    </div>
+
+    <!-- MMT主動作筋クイズパネル -->
+    <div id="mmtQuizPanel">
+        <div class="quiz-top-bar">
+            <span id="mmtQuizScore">正解: 0 / 0（残り: 0）</span>
+            <span class="quiz-back-link" onclick="closeMmtQuiz()">一覧に戻る</span>
+        </div>
+
+        <div class="quiz-order-row">
+            <div class="lottery-target-switch">
+                <button class="target-btn active" id="mmtOrderRandom" onclick="setMmtQuizOrder('random')">ランダム</button>
+                <button class="target-btn" id="mmtOrderSeq" onclick="setMmtQuizOrder('seq')">順番通り</button>
+            </div>
+        </div>
+
+        <div class="quiz-question-box">
+            <div class="quiz-question-label" id="mmtQuizQuestionLabel">この動作の主動作筋は？</div>
+            <div class="quiz-question-name" id="mmtQuizQuestionName">-</div>
+        </div>
+
+        <div class="quiz-input-row">
+            <input type="text" id="mmtQuizAnswerInput" autocomplete="off" placeholder="例: 三角筋(前部)　複数は「、」区切り" onkeydown="if(event.key==='Enter' && !event.isComposing){handleMmtQuizEnter();}">
+        </div>
+        <div class="quiz-note">「筋」「線維」の有無・ひらがな／カタカナ・順番は問いません</div>
+
+        <div class="quiz-btn-row">
+            <button class="quiz-btn" id="mmtQuizCheckBtn" onclick="checkMmtQuizAnswer()">判定する</button>
+            <button class="quiz-btn" id="mmtQuizNextBtn" onclick="nextMmtQuizQuestion()">次の問題へ</button>
+        </div>
+
+        <div id="mmtQuizFeedback"></div>
     </div>
 
     <div id="lotteryPanel">
@@ -971,6 +1045,33 @@
     let romQuizCorrectCount = 0;
     let romQuizTotalCount = 0;
 
+    // 出題順：random＝ランダム／seq＝一覧の順番通り（pop()で末尾から取るので逆順で積む）
+    let romQuizOrder = "random";
+    let mmtQuizOrder = "random";
+    function buildQuizPool(names, order) {
+        return order === "seq" ? [...names].reverse() : shuffle(names);
+    }
+
+    function setRomQuizOrder(order) {
+        romQuizOrder = order;
+        document.getElementById("romOrderRandom").classList.toggle("active", order === "random");
+        document.getElementById("romOrderSeq").classList.toggle("active", order === "seq");
+        romQuizPool = buildQuizPool(romQuizAllNames, romQuizOrder);
+        romQuizCorrectCount = 0;
+        romQuizTotalCount = 0;
+        nextRomQuizQuestion();
+    }
+
+    function setMmtQuizOrder(order) {
+        mmtQuizOrder = order;
+        document.getElementById("mmtOrderRandom").classList.toggle("active", order === "random");
+        document.getElementById("mmtOrderSeq").classList.toggle("active", order === "seq");
+        mmtQuizPool = buildQuizPool(mmtQuizAllNames, mmtQuizOrder);
+        mmtQuizCorrectCount = 0;
+        mmtQuizTotalCount = 0;
+        nextMmtQuizQuestion();
+    }
+
     function shuffle(arr) {
         const copy = [...arr];
         for (let i = copy.length - 1; i > 0; i--) {
@@ -990,7 +1091,7 @@
         memoOpen = false;
 
         if (romQuizPool.length === 0 && !romQuizCurrentName) {
-            romQuizPool = shuffle(romQuizAllNames);
+            romQuizPool = buildQuizPool(romQuizAllNames, romQuizOrder);
             romQuizCorrectCount = 0;
             romQuizTotalCount = 0;
             nextRomQuizQuestion();
@@ -1015,7 +1116,7 @@
 
     function nextRomQuizQuestion() {
         if (romQuizPool.length === 0) {
-            romQuizPool = shuffle(romQuizAllNames);
+            romQuizPool = buildQuizPool(romQuizAllNames, romQuizOrder);
         }
         romQuizCurrentName = romQuizPool.pop();
         romQuizAnswered = false;
@@ -1073,6 +1174,137 @@
             nextRomQuizQuestion();
         } else {
             checkRomQuizAnswer();
+        }
+    }
+
+    // ===== MMT主動作筋クイズ用 =====
+    const mmtQuizAllNames = Object.keys(mmtData);
+    let mmtQuizPool = [];
+    let mmtQuizCurrentName = "";
+    let mmtQuizAnswered = false;
+    let mmtQuizCorrectCount = 0;
+    let mmtQuizTotalCount = 0;
+
+    // 表記ゆれを吸収（全角半角・ひらがな/カタカナ・括弧・「筋」「線維」・空白）
+    function normMuscle(s) {
+        return s.normalize("NFKC")
+            .replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+            .replace(/[()\s線維筋]/g, "");
+    }
+
+    function openMmtQuiz(event) {
+        if (event) event.preventDefault();
+        if (currentMode !== "mmt") setMode("mmt");
+        document.getElementById("mmtQuizLinkWrap").style.display = "none";
+        document.getElementById("mmtQuizPanel").style.display = "block";
+        document.getElementById("title").textContent = "MMT主動作筋クイズ";
+        document.getElementById("memoBox").style.display = "none";
+        memoOpen = false;
+
+        if (mmtQuizPool.length === 0 && !mmtQuizCurrentName) {
+            mmtQuizPool = buildQuizPool(mmtQuizAllNames, mmtQuizOrder);
+            mmtQuizCorrectCount = 0;
+            mmtQuizTotalCount = 0;
+            nextMmtQuizQuestion();
+        } else {
+            updateMmtQuizScore();
+            document.getElementById("mmtQuizAnswerInput").focus();
+        }
+    }
+
+    function closeMmtQuiz() {
+        document.getElementById("mmtQuizPanel").style.display = "none";
+        if (currentMode === "mmt") {
+            document.getElementById("mmtQuizLinkWrap").style.display = "block";
+            document.getElementById("title").textContent = modes.mmt.title;
+        }
+    }
+
+    function updateMmtQuizScore() {
+        document.getElementById("mmtQuizScore").textContent =
+            `正解: ${mmtQuizCorrectCount} / ${mmtQuizTotalCount}（残り: ${mmtQuizPool.length}）`;
+    }
+
+    function nextMmtQuizQuestion() {
+        if (mmtQuizPool.length === 0) {
+            mmtQuizPool = buildQuizPool(mmtQuizAllNames, mmtQuizOrder);
+        }
+        mmtQuizCurrentName = mmtQuizPool.pop();
+        mmtQuizAnswered = false;
+        document.getElementById("mmtQuizQuestionName").textContent = mmtQuizCurrentName;
+        const n = mmtData[mmtQuizCurrentName].muscle.split("、").length;
+        document.getElementById("mmtQuizQuestionLabel").textContent =
+            n > 1 ? `この動作の主動作筋は？（${n}つ）` : "この動作の主動作筋は？（1つ）";
+
+        const input = document.getElementById("mmtQuizAnswerInput");
+        input.value = "";
+        input.focus();
+
+        const fb = document.getElementById("mmtQuizFeedback");
+        fb.className = "";
+        fb.textContent = "";
+
+        updateMmtQuizScore();
+    }
+
+    function checkMmtQuizAnswer() {
+        if (!mmtQuizCurrentName || mmtQuizAnswered) return;
+        const input = document.getElementById("mmtQuizAnswerInput");
+        const raw = input.value.trim();
+        if (raw === "") {
+            input.focus();
+            return;
+        }
+
+        const data = mmtData[mmtQuizCurrentName];
+        const expected = data.muscle.split("、");
+        const expKeys = expected.map(normMuscle);
+        const userItems = raw.normalize("NFKC").split(/[、,\/\s]+/).filter(Boolean);
+        const userKeys = userItems.map(normMuscle);
+
+        const missing = expected.filter((e, i) => !userKeys.includes(expKeys[i]));
+        const extra = userItems.filter((u, i) => !expKeys.includes(userKeys[i]));
+        const isCorrect = missing.length === 0 && extra.length === 0;
+
+        mmtQuizAnswered = true;
+        mmtQuizTotalCount += 1;
+        if (isCorrect) mmtQuizCorrectCount += 1;
+
+        const fb = document.getElementById("mmtQuizFeedback");
+        fb.className = isCorrect ? "correct" : "wrong";
+        fb.textContent = "";
+
+        const title = document.createElement("div");
+        title.style.fontWeight = "bold";
+        title.textContent = isCorrect
+            ? `⭕ 正解！ ${data.muscle}`
+            : `❌ 不正解（正解は ${data.muscle}）`;
+        fb.appendChild(title);
+
+        if (!isCorrect) {
+            const parts = [];
+            if (missing.length) parts.push(`足りない: ${missing.join("、")}`);
+            if (extra.length) parts.push(`違う／余分: ${extra.join("、")}`);
+            const diff = document.createElement("div");
+            diff.textContent = parts.join(" ／ ");
+            fb.appendChild(diff);
+        }
+
+        if (data.memo && data.memo !== "ここにメモを書く") {
+            const memo = document.createElement("div");
+            memo.style.marginTop = "6px";
+            memo.textContent = data.memo;
+            fb.appendChild(memo);
+        }
+
+        updateMmtQuizScore();
+    }
+
+    function handleMmtQuizEnter() {
+        if (mmtQuizAnswered) {
+            nextMmtQuizQuestion();
+        } else {
+            checkMmtQuizAnswer();
         }
     }
 
@@ -1162,6 +1394,8 @@
         document.getElementById("lotteryPanel").style.display = isLottery ? "block" : "none";
         document.getElementById("romQuizLinkWrap").style.display = mode === "rom" ? "block" : "none";
         document.getElementById("romQuizPanel").style.display = "none";
+        document.getElementById("mmtQuizLinkWrap").style.display = mode === "mmt" ? "block" : "none";
+        document.getElementById("mmtQuizPanel").style.display = "none";
 
         if (isLottery) {
             document.getElementById("title").textContent = `くじ（${lotteryTarget.toUpperCase()}）`;
