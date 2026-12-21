@@ -644,7 +644,6 @@
         <div class="lottery-target-switch">
             <button class="target-btn active" id="targetRom" onclick="setLotteryTarget('rom')">ROMくじ</button>
             <button class="target-btn" id="targetMmt" onclick="setLotteryTarget('mmt')">MMTくじ</button>
-            <button class="target-btn" id="targetMuscle" onclick="setLotteryTarget('muscle')">筋肉くじ</button>
         </div>
 
         <div id="result" onclick="toggleLotteryMemo()">？</div>
@@ -1771,7 +1770,6 @@
         lotteryTarget = target;
         document.getElementById("targetRom").classList.toggle("active", target === "rom");
         document.getElementById("targetMmt").classList.toggle("active", target === "mmt");
-        document.getElementById("targetMuscle").classList.toggle("active", target === "muscle");
         document.getElementById("title").textContent = `くじ（${lotteryLabel[target]}）`;
         resetLotteryPool();
         resetLotteryDisplay();
